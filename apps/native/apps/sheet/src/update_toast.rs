@@ -15,8 +15,8 @@ use crate::icons::icon;
 use crate::theme::{Theme, gloss, mo, ty};
 use crate::widgets::{Felt, accent_shell, frosted_sheet, ghost, label};
 
-const RELEASES_API: &str = "https://api.github.com/repos/DeepanshuMishraa/sheet/releases/latest";
-const RELEASES_PAGE: &str = "https://github.com/DeepanshuMishraa/sheet/releases/latest";
+const RELEASES_API: &str = "https://api.github.com/repos/danilodoamarall/dessnsheet/releases/latest";
+const RELEASES_PAGE: &str = "https://github.com/danilodoamarall/dessnsheet/releases/latest";
 const WIDTH: f32 = 348.0;
 const PAD: f32 = 14.0;
 /// How long "You're up to date" stays before it leaves on its own.
@@ -113,7 +113,7 @@ impl UpdateToast {
             *answer.lock().unwrap_or_else(PoisonError::into_inner) = found;
         });
         if let Err(error) = started {
-            *state.lock().unwrap_or_else(PoisonError::into_inner) = Release::Failed(format!("Sheet could not start the check ({error}). Try again."));
+            *state.lock().unwrap_or_else(PoisonError::into_inner) = Release::Failed(format!("Compound Design could not start the check ({error}). Try again."));
         }
     }
 
@@ -150,7 +150,7 @@ impl UpdateToast {
 fn latest_release() -> Result<Release, String> {
     let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(10)).user_agent("sheet-native").build();
     let release: Value = agent.get(RELEASES_API).call()
-        .map_err(|e| format!("Sheet could not reach GitHub ({e}). Check your connection and try again."))?
+        .map_err(|e| format!("Compound Design could not reach GitHub ({e}). Check your connection and try again."))?
         .into_json()
         .map_err(|e| format!("GitHub’s answer could not be read ({e}). Try again in a moment."))?;
     let version = release["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_owned();
@@ -352,16 +352,16 @@ fn progress(t: &Theme, work: Work) -> El {
 fn words(phase: &Phase, blocked: Option<&str>) -> (String, String) {
     match phase {
         Phase::Checking => ("Checking for updates".into(), "Asking GitHub for the latest release…".into()),
-        Phase::Current => ("You’re up to date".into(), concat!("Sheet ", env!("CARGO_PKG_VERSION"), " is the latest version.").into()),
-        Phase::Offer { version, .. } => (format!("Sheet {version} is available"), concat!("You have ", env!("CARGO_PKG_VERSION"), ".").into()),
-        Phase::Working { version, work } => (format!("Updating to Sheet {version}"), match *work {
+        Phase::Current => ("You’re up to date".into(), concat!("Compound Design ", env!("CARGO_PKG_VERSION"), " is the latest version.").into()),
+        Phase::Offer { version, .. } => (format!("Compound Design {version} is available"), concat!("You have ", env!("CARGO_PKG_VERSION"), ".").into()),
+        Phase::Working { version, work } => (format!("Updating to Compound Design {version}"), match *work {
             Work::Starting => "Starting the download…".into(),
             Work::Downloading { done, total } if total > 0 => format!("{:.1} of {:.1} MB", megabytes(done), megabytes(total)),
             Work::Downloading { .. } => "Downloading…".into(),
             Work::Unpacking => "Verifying and unpacking…".into(),
         }),
-        Phase::Ready { version } => (format!("Sheet {version} is ready"), blocked.unwrap_or("Restart now, or it installs when you quit.").to_owned()),
-        Phase::Restarting { version } => (format!("Restarting into Sheet {version}"), "Back in a moment…".into()),
+        Phase::Ready { version } => (format!("Compound Design {version} is ready"), blocked.unwrap_or("Restart now, or it installs when you quit.").to_owned()),
+        Phase::Restarting { version } => (format!("Restarting into Compound Design {version}"), "Back in a moment…".into()),
         Phase::Failed { title, detail } => ((*title).into(), detail.clone()),
     }
 }

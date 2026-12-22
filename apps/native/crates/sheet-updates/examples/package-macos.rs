@@ -28,7 +28,7 @@ mod package {
     use zeroize::Zeroizing;
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    pub(super) const LEGACY: &str = "Sheet_aarch64.app.tar.gz";
+    pub(super) const LEGACY: &str = "Compound-Design_aarch64.app.tar.gz";
     const MINISIGN_ED25519_SEED: std::ops::Range<usize> = 62..94;
 
     pub(super) fn signing_key(encoded: &str, password: String, public: &PublicKey) -> Result<SecretKey> {
@@ -48,9 +48,9 @@ mod package {
         let url = |file| format!("{RELEASES}/download/v{VERSION}/{file}");
         let archive = dir.join(ARTIFACT);
         pack_dir(
-            &dir.join("Sheet.app"),
+            &dir.join("Compound Design.app"),
             &archive,
-            &PackOptions { root_prefix: Some("Sheet.app"), zstd_level: 6, ..Default::default() },
+            &PackOptions { root_prefix: Some("Compound Design.app"), zstd_level: 6, ..Default::default() },
         )?;
         let release = ManifestBuildInput {
             app: BUNDLE_ID.into(),
@@ -94,11 +94,11 @@ mod package {
     }
 
     pub fn run() -> Result<()> {
-        let dir = std::env::args_os().nth(1).ok_or("Expected the directory containing Sheet.app")?;
+        let dir = std::env::args_os().nth(1).ok_or("Expected the directory containing Compound Design.app")?;
         let dir = Path::new(&dir);
-        let (id, version) = rune_update::macos::bundle::read_plist_identity(&dir.join("Sheet.app"))?;
+        let (id, version) = rune_update::macos::bundle::read_plist_identity(&dir.join("Compound Design.app"))?;
         if id != BUNDLE_ID || version != VERSION {
-            return Err("Sheet.app bundle identity or version does not match this build".into());
+            return Err("Compound Design.app bundle identity or version does not match this build".into());
         }
         let encoded = Zeroizing::new(std::env::var("TAURI_SIGNING_PRIVATE_KEY").map_err(|_| "Missing release signing key")?);
         let password = std::env::var("TAURI_SIGNING_PRIVATE_KEY_PASSWORD").unwrap_or_default();

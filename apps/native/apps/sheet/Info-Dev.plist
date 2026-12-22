@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Sheet Dev</string>
-  <key>CFBundleDisplayName</key><string>Sheet Dev</string>
+  <key>CFBundleName</key><string>Compound Design Dev</string>
+  <key>CFBundleDisplayName</key><string>Compound Design Dev</string>
   <key>CFBundleIdentifier</key><string>design.sheet.desktop.dev</string>
   <key>CFBundleURLTypes</key>
   <array><dict>

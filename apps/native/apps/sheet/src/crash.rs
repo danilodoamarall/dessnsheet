@@ -19,9 +19,9 @@ pub fn report(reason: &str) {
         Ok(()) => format!("Details are in {}. Attach that file when you report this.", log.display()),
         Err(error) => format!("The details could not be saved to {} ({error}). Copy this message when you report it.", log.display()),
     };
-    let dialog = rune::MessageDialog::error("Sheet has to close")
-        .title("Sheet")
-        .detail(format!("{reason}\n\n{saved}\n\nhttps://github.com/DeepanshuMishraa/sheet/issues"));
+    let dialog = rune::MessageDialog::error("Compound Design has to close")
+        .title("Compound Design")
+        .detail(format!("{reason}\n\n{saved}\n\nhttps://github.com/danilodoamarall/dessnsheet/issues"));
     // A dialog runs a message loop. On its own thread it can't call back into the window that
     // just failed, whose state may be half changed.
     let shown = std::thread::Builder::new().name("sheet-crash".into()).spawn(move || dialog.show());
@@ -34,5 +34,5 @@ fn save(log: &Path, reason: &str) -> std::io::Result<()> {
     if let Some(dir) = log.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(log, format!("Sheet {} on {}\n\n{reason}\n", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH))
+    std::fs::write(log, format!("Compound Design {} on {}\n\n{reason}\n", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH))
 }

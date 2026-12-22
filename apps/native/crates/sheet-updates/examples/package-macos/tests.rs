@@ -36,10 +36,10 @@ impl Transport for Release {
 }
 
 fn bundle(root: &Path, version: &str) -> PathBuf {
-    let app = root.join("Sheet.app");
+    let app = root.join("Compound Design.app");
     let bin = app.join("Contents/MacOS");
     fs::create_dir_all(&bin).expect("bundle");
-    fs::copy("/usr/bin/true", bin.join("Sheet")).expect("test executable");
+    fs::copy("/usr/bin/true", bin.join("Compound Design")).expect("test executable");
     fs::write(
         app.join("Contents/Info.plist"),
         format!(
@@ -48,7 +48,7 @@ fn bundle(root: &Path, version: &str) -> PathBuf {
 <key>CFBundleIdentifier</key><string>{BUNDLE_ID}</string>
 <key>CFBundleShortVersionString</key><string>{version}</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleExecutable</key><string>Sheet</string>
+<key>CFBundleExecutable</key><string>Compound Design</string>
 </dict></plist>"#
         ),
     )
@@ -80,7 +80,7 @@ fn signs_for_both_clients_and_replaces_only_the_verified_bundle() {
     public.verify(b"legacy update", &sig, true).expect("Tauri verification");
     assert!(sig.trusted_comment().ends_with(&format!("\tversion:{VERSION}")));
 
-    let mut cfg = UpdaterConfig::new("Sheet", "0.0.1").with_updates_dir(dir.join("updates"));
+    let mut cfg = UpdaterConfig::new("Compound Design", "0.0.1").with_updates_dir(dir.join("updates"));
     cfg.bundle_id = BUNDLE_ID.into();
     cfg.prewarm = false;
     cfg.trust.ed25519_public_keys = vec![sheet_updates::ed25519_key(&pair.pk.to_bytes()).expect("public key")];
@@ -92,7 +92,7 @@ fn signs_for_both_clients_and_replaces_only_the_verified_bundle() {
         Arc::new(MemoryUpdateStore::default()),
     ));
     let platform = MacPlatform::with_engine(
-        &old.join("Contents/MacOS/Sheet"),
+        &old.join("Contents/MacOS/Compound Design"),
         cfg,
         MacUpdateConfig::default(),
         engine,

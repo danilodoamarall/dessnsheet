@@ -268,7 +268,7 @@ fn choose(t: &Theme, choices: &Choices, selected: Option<usize>, subdomain: &Tex
                 let rows = if !compact { 4 } else if error.is_some() { 2 } else { 3 };
                 panel = panel.child(options(t, sites.iter().map(|site| site.name.clone()), selected, "link", rows));
             }
-            panel = panel.child(label("Sheet creates a DNS record and tunnel in Cloudflare. Both remain after sharing stops.", ty::SM, t.muted_fg)
+            panel = panel.child(label("Compound Design creates a DNS record and tunnel in Cloudflare. Both remain after sharing stops.", ty::SM, t.muted_fg)
                     .key("share/dns").wrap().w_full())
                 .child(access(t));
             ("Set up & share", zone.is_some() && error.is_none())

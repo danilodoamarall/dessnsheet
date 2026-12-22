@@ -33,7 +33,7 @@ impl AppIcon {
             Self::SketchClub => "Sketch Club",
             Self::NightHike => "Night Hike",
             Self::PocketArcade => "Pocket Arcade",
-            Self::FieldKit => "Field Kit",
+            Self::FieldKit => "Compound Design",
         }
     }
 

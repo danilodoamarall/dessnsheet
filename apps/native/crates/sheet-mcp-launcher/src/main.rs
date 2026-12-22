@@ -11,11 +11,11 @@ use std::path::PathBuf;
 fn app() -> Result<PathBuf, String> {
     let me = std::env::current_exe().map_err(|e| format!("could not find this program's own path ({e})"))?;
     let dir = me.parent().ok_or("this program has no folder")?;
-    ["Sheet", "sheet", "Sheet.exe", "sheet.exe"]
+    ["Compound Design", "Compound Design.exe", "compound-design", "Sheet", "sheet", "Sheet.exe", "sheet.exe"]
         .iter()
         .map(|name| dir.join(name))
         .find(|p| p.is_file())
-        .ok_or_else(|| format!("no Sheet app binary next to {}; reinstall Sheet, or run `sheet mcp` from the app folder", me.display()))
+        .ok_or_else(|| format!("no Compound Design app binary next to {}; reinstall Compound Design, or run `sheet mcp` from the app folder", me.display()))
 }
 
 fn main() {

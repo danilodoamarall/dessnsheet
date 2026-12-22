@@ -31,7 +31,7 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 pub use presence::{Activity, Agent, AgentKind, Presence};
 
-pub const APP_NAME: &str = if cfg!(debug_assertions) { "Sheet Dev" } else { "Sheet" };
+pub const APP_NAME: &str = if cfg!(debug_assertions) { "Compound Design Dev" } else { "Compound Design" };
 pub const DEFAULT_ADDR: &str = if cfg!(debug_assertions) { "127.0.0.1:4101" } else { "127.0.0.1:4100" };
 pub const DESIGN_URL_PREFIX: &str = if cfg!(debug_assertions) { "sheet-dev://design/" } else { "sheet://design/" };
 

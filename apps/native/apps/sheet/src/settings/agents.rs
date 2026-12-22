@@ -110,7 +110,7 @@ pub(super) fn diagnostics(t: &Theme, app: &App, settings: &Settings, report: Opt
                 .child(row().items_center().gap(7.0)
                     .child(crate::icons::icon("alert-circle", 16.0, t.destructive))
                     .child(super::heading(t, "Local MCP server offline")))
-                .child(label(format!("Sheet couldn’t start its server ({error}). You can still connect agents with sheet-mcp."),
+                .child(label(format!("Compound Design couldn’t start its server ({error}). You can still connect agents with sheet-mcp."),
                     ty::SM, t.muted_fg).wrap().w_full());
         }
     };
@@ -126,7 +126,7 @@ pub(super) fn diagnostics(t: &Theme, app: &App, settings: &Settings, report: Opt
             } else if settings.clients.contains(&AgentKind::Other) {
                 "Another MCP client connected in the last five minutes."
             } else if settings.clients.is_empty() {
-                "No recent sessions. Restart your agent after setup and ask it to use Sheet."
+                "No recent sessions. Restart your agent after setup and ask it to use Compound Design."
             } else {
                 "Connected agents have used this server in the last five minutes."
             };

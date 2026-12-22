@@ -59,7 +59,7 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Releasing Sheet $version" >> "$GITHUB_STEP_SUMMARY"
+          echo "Releasing Compound Design $version" >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Build · ${{ matrix.name }}
@@ -121,36 +121,36 @@ jobs:
               target="$PWD/apps/native/target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}release"
               apps/native/scripts/bundle-macos.sh "$VERSION" "$target"
               cd apps/native/target/bundle
-              codesign --verify --strict --deep Sheet.app
+              codesign --verify --strict --deep "Compound Design.app"
               if [[ "${CARGO_BUILD_TARGET:-}" == x86_64-apple-darwin ]]; then
-                lipo Sheet.app/Contents/MacOS/Sheet -verify_arch x86_64
-                lipo Sheet.app/Contents/MacOS/sheet-mcp -verify_arch x86_64
-                mv Sheet.dmg "$GITHUB_WORKSPACE/out/Sheet-macos-x64.dmg"
+                lipo "Compound Design.app/Contents/MacOS/Compound Design" -verify_arch x86_64
+                lipo "Compound Design.app/Contents/MacOS/sheet-mcp" -verify_arch x86_64
+                mv Compound-Design.dmg "$GITHUB_WORKSPACE/out/Compound-Design-macos-x64.dmg"
                 exit 0
               fi
-              COPYFILE_DISABLE=1 tar -cf - Sheet.app | gzip -1 > Sheet_aarch64.app.tar.gz
+              COPYFILE_DISABLE=1 tar -cf - "Compound Design.app" | gzip -1 > Compound-Design_aarch64.app.tar.gz
               ;;
             Windows)
-              mkdir -p dist/Sheet
-              cp apps/native/target/release/sheet.exe dist/Sheet/Sheet.exe
-              cp apps/native/target/release/sheet-mcp.exe dist/Sheet/
-              # Windows doesn't include this DLL; needing it stops Sheet before it starts (#34).
-              if grep -aiq 'vcruntime140' dist/Sheet/*.exe; then
+              mkdir -p "dist/Compound Design"
+              cp apps/native/target/release/sheet.exe "dist/Compound Design/Compound Design.exe"
+              cp apps/native/target/release/sheet-mcp.exe "dist/Compound Design/"
+              # Windows doesn't include this DLL; needing it stops Compound Design before it starts (#34).
+              if grep -aiq 'vcruntime140' "dist/Compound Design"/*.exe; then
                 echo "::error::A Windows binary needs the Visual C++ Redistributable. Check crt-static in apps/native/.cargo/config.toml."
                 exit 1
               fi
-              bash apps/native/scripts/package-licenses.sh dist/Sheet
-              (cd dist && 7z a -bd -mx=3 -mmt=on ../out/Sheet-windows-x64.zip Sheet)
+              bash apps/native/scripts/package-licenses.sh "dist/Compound Design"
+              (cd dist && 7z a -bd -mx=3 -mmt=on ../out/Compound-Design-windows-x64.zip "Compound Design")
               ;;
             Linux)
-              mkdir -p dist/Sheet
-              cp apps/native/target/release/sheet dist/Sheet/
-              cp apps/native/target/release/sheet-mcp-launcher dist/Sheet/sheet-mcp
-              cp apps/native/apps/sheet/icons/icon.png dist/Sheet/sheet.png
-              cp -R apps/native/apps/sheet/icons/linux dist/Sheet/icons
-              install -m755 apps/native/scripts/install-linux-desktop.sh dist/Sheet/install-desktop.sh
-              bash apps/native/scripts/package-licenses.sh dist/Sheet
-              tar -C dist -cf - Sheet | pigz -3 > out/Sheet-linux-x64.tar.gz
+              mkdir -p "dist/Compound Design"
+              cp apps/native/target/release/sheet "dist/Compound Design/"
+              cp apps/native/target/release/sheet-mcp-launcher "dist/Compound Design/sheet-mcp"
+              cp apps/native/apps/sheet/icons/icon.png "dist/Compound Design/compound-design.png"
+              cp -R apps/native/apps/sheet/icons/linux "dist/Compound Design/icons"
+              install -m755 apps/native/scripts/install-linux-desktop.sh "dist/Compound Design/install-desktop.sh"
+              bash apps/native/scripts/package-licenses.sh "dist/Compound Design"
+              tar -C dist -cf - "Compound Design" | pigz -3 > out/Compound-Design-linux-x64.tar.gz
               ;;
           esac
 
@@ -161,12 +161,16 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          release/examples/package-macos bundle
           cd bundle
-          # Sheet 1.0.0's updater and the Homebrew cask download Sheet-macos-arm64.dmg.
-          cp Sheet.dmg Sheet-macos-arm64.dmg
-          mv Sheet.dmg Sheet-macos-arm64.dmg Sheet-macos-arm64.tar.zst Sheet_aarch64.app.tar.gz sheet-macos.json latest.json \
-            "$GITHUB_WORKSPACE/out/"
+          cp Compound-Design.dmg Compound-Design-macos-arm64.dmg
+          if [[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
+            ../release/examples/package-macos .
+            mv Compound-Design.dmg Compound-Design-macos-arm64.dmg Compound-Design-macos-arm64.tar.zst Compound-Design_aarch64.app.tar.gz compound-design-macos.json latest.json \
+              "$GITHUB_WORKSPACE/out/"
+          else
+            echo "::notice::TAURI_SIGNING_PRIVATE_KEY not configured; publishing unsigned macOS DMG artifacts only."
+            mv Compound-Design.dmg Compound-Design-macos-arm64.dmg "$GITHUB_WORKSPACE/out/"
+          fi
 
       - uses: actions/upload-artifact@v6
         with:
@@ -202,7 +206,7 @@ jobs:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           ls -lh assets
-          digest=$(sha256sum assets/Sheet-macos-arm64.dmg)
+          digest=$(sha256sum assets/Compound-Design-macos-arm64.dmg)
           echo "dmg_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
           # Only the highest version becomes Latest; the website and the updater read it.
           latest=true
@@ -213,7 +217,7 @@ jobs:
           draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo missing)
           case "$draft" in
             missing)
-              gh release create "$TAG" assets/* --verify-tag --title "Sheet $VERSION" --generate-notes --latest="$latest" ;;
+              gh release create "$TAG" assets/* --verify-tag --title "Compound Design $VERSION" --generate-notes --latest="$latest" ;;
             true)
               # A cancelled earlier run left its draft behind: finish the uploads, then publish it.
               gh release upload "$TAG" assets/* --clobber

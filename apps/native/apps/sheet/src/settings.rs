@@ -211,7 +211,7 @@ impl Prefs {
             "componentsHeight": self.components_h.round(), "layersWidth": self.layers_w.round(),
             "inspectorWidth": self.inspector_w.round(), "onboarded": self.onboarded, "uiScale": self.ui_scale,
         })).map_err(|e| e.to_string())?;
-        sheet_setup::write_atomic(path, &format!("{text}\n")).map_err(|e| format!("Settings could not be saved ({e}); they apply until Sheet quits."))
+        sheet_setup::write_atomic(path, &format!("{text}\n")).map_err(|e| format!("Settings could not be saved ({e}); they apply until Compound Design quits."))
     }
 }
 
@@ -309,7 +309,7 @@ fn show_extension(app: &mut App) {
     let Some(settings) = app.settings.as_mut() else { return };
     let dir = prefs_path().with_file_name("Sheet Capture");
     if let Err(error) = unpack_extension(&dir) {
-        settings.extension_setup = Some(format!("Could not unpack the extension ({error}). Check the Sheet data folder."));
+        settings.extension_setup = Some(format!("Could not unpack the extension ({error}). Check the Compound Design data folder."));
         return;
     }
     let reveal = if cfg!(target_os = "macos") { "open" } else if cfg!(windows) { "explorer" } else { "xdg-open" };
@@ -383,13 +383,13 @@ fn agents(t: &Theme, app: &App, settings: &Settings) -> El {
                 .child(icon("check", 14.0, t.muted_fg)).child(label("Configured", ty::SM, t.muted_fg)),
             Some(Configuration::NeedsUpdate) => secondary(t, &key, "Repair").min_w(76.0)
                 .label(format!("Repair {} configuration", agent.label()))
-                .help("Set the current Sheet URL and enable this entry")
+                .help("Set the current Compound Design MCP URL and enable this entry")
                 .on_press(move |s: &mut App| s.connect_agent(agent)),
             Some(Configuration::Invalid) => label("Check config", ty::SM, t.destructive)
-                .help(format!("Check {} and test again. Sheet won’t change this file.", agent.config_path(&home()).display())),
+                .help(format!("Check {} and test again. Compound Design won’t change this file.", agent.config_path(&home()).display())),
             Some(Configuration::Missing) => secondary(t, &key, "Set up").min_w(76.0)
                 .label(format!("Set up {}", agent.label()))
-                .help(format!("Add Sheet’s MCP address to the {} configuration", agent.label()))
+                .help(format!("Add Compound Design’s MCP address to the {} configuration", agent.label()))
                 .on_press(move |s: &mut App| s.connect_agent(agent)),
             None => label("Checking…", ty::SM, t.muted_fg),
         };
@@ -403,7 +403,7 @@ fn agents(t: &Theme, app: &App, settings: &Settings) -> El {
         .child(rule(t))
         .children(app.editor().map(|ed| agents::starter(t, ed)))
         .child(list).child(rule(t))
-        .child(setting(t, "Design skill", "Add Sheet’s design guide to your local agents.",
+        .child(setting(t, "Design skill", "Add Compound Design’s design guide to your local agents.",
             secondary(t, "settings/skill", skill).on_press(|s: &mut App| s.install_skill())))
 }
 
@@ -418,8 +418,8 @@ fn update_settings(t: &Theme, app: &App) -> El {
         }
     });
     col().w_full()
-        .child(setting(t, "Updates", "See whether a newer version of Sheet is out.", check))
-        .child(setting(t, "Check automatically", "Look for a new version when Sheet starts. You choose when to download.", toggle))
+        .child(setting(t, "Updates", "See whether a newer version of Compound Design is out.", check))
+        .child(setting(t, "Check automatically", "Look for a new version when Compound Design starts. You choose when to download.", toggle))
 }
 
 fn about(t: &Theme, app: &App) -> El {
@@ -433,7 +433,7 @@ fn about(t: &Theme, app: &App) -> El {
     let identity = icon_canvas(t, 202.0)
         .child(col().items_center()
             .child(artwork.child(crate::icons::cursor_mark(22.0, t.selection).absolute(83.0, 79.0)))
-            .child(label("Sheet", ty::HEADING, t.ink).role("heading").mt(14.0))
+            .child(label("Compound Design", ty::HEADING, t.ink).role("heading").mt(14.0))
             .child(label(concat!("Version ", env!("CARGO_PKG_VERSION")), ty::SM, t.muted_fg).mt(2.0)));
     let data = col().w_full().gap(5.0).pt(16.0)
         .child(label("Local data", ty::MEDIUM, t.ink))

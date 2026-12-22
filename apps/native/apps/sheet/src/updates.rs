@@ -12,9 +12,9 @@ use crate::update_toast::{Phase, Work};
 pub fn init() {
     rune_update::macos::run_if_asked(|| None);
     let banner = if cfg!(debug_assertions) {
-        concat!("Sheet Dev ", env!("CARGO_PKG_VERSION"))
+        concat!("Compound Design Dev ", env!("CARGO_PKG_VERSION"))
     } else {
-        concat!("Sheet ", env!("CARGO_PKG_VERSION"), " (stable)")
+        concat!("Compound Design ", env!("CARGO_PKG_VERSION"), " (stable)")
     };
     if std::env::args_os().nth(1).is_some_and(|arg| arg == "--version") {
         println!("{banner}");
@@ -152,7 +152,7 @@ impl Updates {
             View::Installing(version) => Some(Phase::Restarting { version: version.clone() }),
             View::Ready(version) | View::Installed(version) => Some(Phase::Ready { version: version.clone() }),
             View::DownloadRequired(version) => {
-                Some(Phase::Offer { version: version.clone(), page: Some(format!("{}/latest/download/Sheet.dmg", sheet_updates::RELEASES)) })
+                Some(Phase::Offer { version: version.clone(), page: Some(format!("{}/latest/download/Compound-Design-macos-arm64.dmg", sheet_updates::RELEASES)) })
             }
             View::Starting | View::Checking if self.pending.is_some() => Some(match self.consent.accepted() {
                 Some(version) => Phase::Working { version, work: Work::Starting },

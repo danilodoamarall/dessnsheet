@@ -257,8 +257,8 @@ pub(crate) const TOGGLE_UI: FileAction = ("view/toggle-ui", "Show/Hide UI", |s, 
 });
 pub(crate) const FRAME_SELECTION: FileAction = ("object/frame", "Frame Selection", |s, _| s.with_editor(|e, db| e.frame_selection(db)));
 pub(crate) const WRAP_LAYOUT: FileAction = ("object/wrap-layout", "Wrap in Auto Layout…", |s, _| s.with_editor(|e, _| e.preview_wrap()));
-const DOCS: FileAction = ("help/docs", "Sheet Documentation", |s, tx| open_link(s, tx, "https://github.com/DeepanshuMishraa/sheet#readme"));
-const REPORT_BUG: FileAction = ("help/bug", "Report a Bug…", |s, tx| open_link(s, tx, "https://github.com/DeepanshuMishraa/sheet/issues/new"));
+const DOCS: FileAction = ("help/docs", "Compound Design Documentation", |s, tx| open_link(s, tx, "https://github.com/danilodoamarall/dessnsheet#readme"));
+const REPORT_BUG: FileAction = ("help/bug", "Report a Bug…", |s, tx| open_link(s, tx, "https://github.com/danilodoamarall/dessnsheet/issues/new"));
 #[cfg(not(target_os = "macos"))]
 const MORE: [FileAction; 7] = [RULERS, PIXEL_GRID, TOGGLE_UI, FRAME_SELECTION, WRAP_LAYOUT, DOCS, REPORT_BUG];
 

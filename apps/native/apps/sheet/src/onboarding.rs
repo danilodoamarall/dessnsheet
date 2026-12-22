@@ -533,7 +533,7 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
         .h_full()
         .fill(t.background)
         .role("dialog")
-        .label(format!("Sheet · {}", o.page.name()))
+        .label(format!("Compound Design · {}", o.page.name()))
         .modal_tx(false, App::welcome_finish)
         .window_drag()
         .transition(Transition::opacity())
@@ -566,7 +566,7 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     body = match o.page {
         Page::Tour => body
             .child(art::collection(&t, o.print, k))
-            .child(enter(heading(&t, "Welcome to Sheet", o.print.caption(), compact, max_w), 0.06)),
+            .child(enter(heading(&t, "Welcome to Compound Design", o.print.caption(), compact, max_w), 0.06)),
         Page::Setup => body
             .children((!tight).then(|| enter(art::workspace(&t, o.print, (k * 0.86).min(1.05)), 0.)))
             .child(enter(
@@ -586,7 +586,7 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
                 heading(
                     &t,
                     "Connect your agents",
-                    "Choose an app to add Sheet to its local MCP configuration. This step is optional.",
+                    "Choose an app to add Compound Design to its local MCP configuration. This step is optional.",
                     compact,
                     max_w.min(470.),
                 ),

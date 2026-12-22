@@ -86,8 +86,10 @@ fn with_open_info(design: &str, mut value: Value) -> Value {
     value["openHint"] = json!(format!("In {app}, press {shortcut} and paste the design ID or name."));
     static BUNDLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *BUNDLED.get_or_init(|| {
-        let binary = if cfg!(debug_assertions) { "Contents/MacOS/sheet" } else { "Contents/MacOS/Sheet" };
-        cfg!(target_os = "macos") && std::env::current_exe().is_ok_and(|exe| exe.ends_with(binary))
+        cfg!(target_os = "macos")
+            && std::env::current_exe().is_ok_and(|exe| {
+                exe.ancestors().nth(2).is_some_and(|dir| dir.ends_with("Contents") && dir.join("Info.plist").is_file())
+            })
     }) {
         value["openUrl"] = json!(format!("{}{design}", crate::DESIGN_URL_PREFIX));
     }

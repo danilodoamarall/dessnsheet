@@ -14,7 +14,7 @@ if [[ "$version" == --dev || "${target%/}" == */debug ]]; then
     echo "Expected Sheet Dev. Rebuild sheet and sheet-mcp-launcher in the debug profile." >&2
     exit 1
   fi
-  app="$target/Sheet Dev.app"
+  app="$target/Compound Design Dev.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   printf '%s\n' "$plist" > "$app/Contents/Info.plist"
   cp "$target/sheet" "$app/Contents/MacOS/sheet"
@@ -26,12 +26,12 @@ if [[ "$version" == --dev || "${target%/}" == */debug ]]; then
   exit 0
 fi
 out="$here/target/bundle"
-app="$out/Sheet.app"
+app="$out/Compound Design.app"
 
 rm -rf "$out"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$target/sheet" "$app/Contents/MacOS/Sheet"
-# `sheet-mcp` runs `Sheet mcp`: one copy of the engine in the bundle.
+cp "$target/sheet" "$app/Contents/MacOS/Compound Design"
+# `sheet-mcp` runs `Compound Design mcp`: one copy of the engine in the bundle.
 cp "$target/sheet-mcp-launcher" "$app/Contents/MacOS/sheet-mcp"
 cp "$here/apps/sheet/icons/icon.icns" "$app/Contents/Resources/icon.icns"
 bash "$here/scripts/package-licenses.sh" "$app/Contents/Resources"
@@ -40,8 +40,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Sheet</string>
-  <key>CFBundleDisplayName</key><string>Sheet</string>
+  <key>CFBundleName</key><string>Compound Design</string>
+  <key>CFBundleDisplayName</key><string>Compound Design</string>
   <key>CFBundleIdentifier</key><string>design.sheet.desktop</string>
   <key>CFBundleURLTypes</key>
   <array><dict>
@@ -49,7 +49,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleTypeRole</key><string>Editor</string>
     <key>CFBundleURLSchemes</key><array><string>sheet</string></array>
   </dict></array>
-  <key>CFBundleExecutable</key><string>Sheet</string>
+  <key>CFBundleExecutable</key><string>Compound Design</string>
   <key>CFBundleIconFile</key><string>icon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
@@ -76,6 +76,6 @@ stage="$out/dmg"
 mkdir -p "$stage"
 cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
-hdiutil create -volname Sheet -srcfolder "$stage" -ov -format UDZO "$out/Sheet.dmg"
+hdiutil create -volname "Compound Design" -srcfolder "$stage" -ov -format UDZO "$out/Compound-Design.dmg"
 rm -rf "$stage"
-echo "$out/Sheet.dmg"
+echo "$out/Compound-Design.dmg"

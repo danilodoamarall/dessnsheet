@@ -21,9 +21,9 @@ pub use consent::{AskFirst, Consent, Offer};
 
 pub const BUNDLE_ID: &str = "design.sheet.desktop";
 pub const PUBLIC_KEY: &str = "RWSK/r2755JEvaveAHJPm8K3ECoResM0oiF+iKz+sSzdJH+/7d50UAwZ";
-pub const RELEASES: &str = "https://github.com/DeepanshuMishraa/sheet/releases";
-pub const MANIFEST: &str = "sheet-macos.json";
-pub const ARTIFACT: &str = "Sheet-macos-arm64.tar.zst";
+pub const RELEASES: &str = "https://github.com/danilodoamarall/dessnsheet/releases";
+pub const MANIFEST: &str = "compound-design-macos.json";
+pub const ARTIFACT: &str = "Compound-Design-macos-arm64.tar.zst";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub fn ed25519_key(minisign: &[u8]) -> Option<[u8; 32]> {
@@ -38,9 +38,9 @@ pub fn feed() -> StaticJsonFeed {
 fn config(automatic: bool) -> Option<UpdaterConfig> {
     let minisign = STANDARD.decode(PUBLIC_KEY).ok()?;
     let public_key = ed25519_key(&minisign)?;
-    let mut config = UpdaterConfig::new("Sheet", VERSION);
+    let mut config = UpdaterConfig::new("Compound Design", VERSION);
     config.bundle_id = BUNDLE_ID.into();
-    config.gui_exe_names = vec!["Sheet".into()];
+    config.gui_exe_names = vec!["Compound Design".into()];
     config.excluded_sibling_binaries = vec!["sheet-mcp".into()];
     config.auto_check = automatic;
     // Only a download the person asked for is ever staged, so quitting may finish it.

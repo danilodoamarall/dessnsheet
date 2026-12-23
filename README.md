@@ -1,26 +1,22 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme-banner-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/images/readme-banner.png" />
-    <img src="./docs/images/readme-banner.png" alt="Sheet's design browser showing a grid of projects" />
-  </picture>
+  <img src="./apps/native/apps/sheet/icons/icon.png" width="96" height="96" alt="Compound Design logo" />
 </p>
 
-<h1 align="center">Sheet</h1>
+<h1 align="center">Compound Design</h1>
 
 <p align="center">
   An open-source, local-first infinite-canvas design tool you can edit by hand or with an AI agent.
 </p>
 
 <p align="center">
-  <a href="https://github.com/DeepanshuMishraa/sheet/releases/latest"><strong>Download</strong></a>
+  <a href="https://github.com/danilodoamarall/dessnsheet/releases/latest"><strong>Download</strong></a>
   ·
   <a href="./docs/README.md">Documentation</a>
-  ·
-  <a href="https://sheet.dipxsy.app">Website</a>
 </p>
 
-Sheet is a native desktop design app for macOS, Windows, and Linux built in Rust on [Rune](https://github.com/anomalyco/rune) — no webview, no Node runtime, no accounts, and no cloud backend. Designs are real web elements styled with authored CSS, stored locally in SQLite alongside a loopback [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server so humans and coding agents work on the same document through typed, undoable transactions.
+Compound Design is a native desktop design app for Windows, macOS, and Linux built in Rust on [Rune](https://github.com/anomalyco/rune) — no webview, no Node runtime, no accounts, and no cloud backend. Designs are real web elements styled with authored CSS, stored locally in SQLite alongside a loopback [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server so humans and coding agents work on the same document through typed, undoable transactions.
+
+> Built on the open-source [Sheet](https://github.com/DeepanshuMishraa/sheet) engine (MIT License).
 
 ## What you can do
 
@@ -38,23 +34,18 @@ Sheet is a native desktop design app for macOS, Windows, and Linux built in Rust
 
 ### Pre-built releases
 
-On Apple silicon, install Sheet with Homebrew in one step. Sheet isn’t notarized by Apple. The cask verifies the DMG checksum and app signature, then removes quarantine from Sheet.app only.
-
-```sh
-brew install --cask deepanshumishraa/tap/sheet
-```
-
-Or download a release archive from [GitHub Releases](https://github.com/DeepanshuMishraa/sheet/releases/latest):
+Download a release archive from [GitHub Releases](https://github.com/danilodoamarall/dessnsheet/releases/latest):
 
 | Platform | Release artifacts |
 | --- | --- |
-| **macOS (Apple Silicon)** | `Sheet.dmg` + signed in-app updates (`sheet-macos.json`, `Sheet-macos-arm64.tar.zst`) |
-| **macOS (Intel)** | `Sheet-macos-x64.dmg` (update by downloading the new DMG) |
-| **Windows (x64)** | `Sheet-windows-x64.zip` (`Sheet.exe` + `sheet-mcp.exe`) |
-| **Linux (x64)** | `Sheet-linux-x64.tar.gz` (`sheet`, `sheet-mcp`, `install-desktop.sh`) |
+| **Windows (x64)** | `Compound-Design-windows-x64.zip` (`Compound Design.exe` + `sheet-mcp.exe`) |
+| **Linux (x64)** | `Compound-Design-linux-x64.tar.gz` (`sheet`, `sheet-mcp`, `install-desktop.sh`) |
+| **macOS (Apple Silicon)** | `Compound-Design-macos-arm64.dmg` |
+| **macOS (Intel)** | `Compound-Design-macos-x64.dmg` |
 
-- **macOS:** Requires macOS 13.0+. Drag `Sheet.app` into a writable Applications folder (not the mounted DMG). In-app updates work on Apple Silicon only.
-- **Linux:** From an extracted native `.tar.gz` release, run `./Sheet/install-desktop.sh` to register Sheet and its icons in your desktop app menu.
+- **Windows:** Extract `Compound-Design-windows-x64.zip`, open the `Compound Design` folder, and launch `Compound Design.exe`. No Node, Rust, or Visual C++ runtime is required. On first launch, Windows SmartScreen may warn about an unsigned publisher — choose **More info → Run anyway**.
+- **Linux:** From an extracted native `.tar.gz` release, run `./Compound Design/install-desktop.sh` to register Compound Design and its icons in your desktop app menu.
+- **macOS:** Requires macOS 13.0+. Drag `Compound Design.app` into a writable Applications folder (not the mounted DMG).
 
 See [docs/installation.md](./docs/installation.md) for platform prerequisites, packaging scripts, signed macOS updates, and the optional website build.
 
@@ -76,12 +67,12 @@ See [docs/installation.md](./docs/installation.md) for platform prerequisites, p
 ### Build and run the desktop app
 
 ```sh
-git clone https://github.com/DeepanshuMishraa/sheet.git
-cd sheet/apps/native
+git clone https://github.com/danilodoamarall/dessnsheet.git
+cd dessnsheet/apps/native
 cargo run -p sheet
 ```
 
-This starts [Sheet Dev](./docs/development.md#sheet-dev) with its own library and MCP server at `http://127.0.0.1:4101/mcp`. Installed releases use port `4100`.
+This starts **Compound Design Dev** with its own library and MCP server at `http://127.0.0.1:4101/mcp`. Installed releases use port `4100`.
 
 ### Run the standalone MCP server (optional)
 
@@ -95,14 +86,14 @@ cargo run -p sheet-server --bin sheet-mcp -- --stdio # MCP over stdio
 
 ## Quick start: your first design
 
-1. **Create a design.** Open Sheet and click **New design** from the Home grid (or press `⌘K` / `Ctrl+K` to search existing designs).
+1. **Create a design.** Open Compound Design and click **New design** from the Home grid (or press `⌘K` / `Ctrl+K` to search existing designs).
 2. **Add a frame and layers.** Press **F** to place a frame from the device preset list (Phone, Tablet, Desktop, Slide, Smartwatch, Paper, Social media), then use **R** (Rectangle), **T** (Text), **P** (Pen), or the **Icons**, **Shaders**, and **Assets** tabs. Use the right-hand inspector for flex/grid layout, CSS rules, variables, and motion.
 3. **Preview with Play.** Add a hover rule, animation, or prototype interaction, select the interactive layer or frame, and press **Play** (`⌘↩`) to test it on the canvas or in a live browser window. Press `Esc` to return to editing.
 4. **Collaborate or export.** Press **C** to pin a review comment for a connected AI agent, or open **Export** to save PNG, JPG, WebP, SVG, PDF, HTML, React/Tailwind, or JSON.
 
 ## Connect an AI agent (MCP)
 
-Open **Settings → Agents** in Sheet to configure any of the eight supported clients with one click (Sheet updates each client's user-level config atomically):
+Open **Settings → Agents** in Compound Design to configure any of the eight supported clients with one click (it updates each client's user-level config atomically):
 
 - **Claude Code**, **Codex**, **Cursor**, **VS Code**, **GitHub Copilot**, **OpenCode**, **Antigravity**, and **Pi**
 
@@ -128,7 +119,7 @@ On the same Apple M4 machine, Sheet's native Rune pipeline prepares 6,960 nodes 
 
 ### Local data and privacy
 
-Sheet stores everything locally on your computer. Installed releases use these default paths.
+Compound Design stores everything locally on your computer. Installed releases use these default paths (kept compatible with the upstream SQLite catalog).
 
 | OS | Database path |
 | --- | --- |
@@ -177,6 +168,6 @@ See [docs/troubleshooting.md](./docs/troubleshooting.md) for full diagnostics.
 
 ## License and legal
 
-Sheet is released under the [MIT License](./LICENSE). Bundled third-party components, icon sets, fonts, and shaders carry their own licenses — see [docs/attributions.md](./docs/attributions.md).
+Compound Design is released under the [MIT License](./LICENSE), based on [Sheet](https://github.com/DeepanshuMishraa/sheet). Bundled third-party components, icon sets, fonts, and shaders carry their own licenses — see [docs/attributions.md](./docs/attributions.md).
 
 Draft legal pages for the desktop app and website are in [Privacy Policy](./docs/legal/PRIVACY.md) and [Terms of Service](./docs/legal/TERMS.md).

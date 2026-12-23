@@ -1,20 +1,34 @@
 name: Release
 
-# Pushing a `vX.Y.Z` tag releases Sheet:
+# Pushing a `vX.Y.Z` tag (or running workflow_dispatch) releases Compound Design:
 #   1. verify  - the tag must equal the workspace version in apps/native/Cargo.toml and Cargo.lock
-#   2. build   - macOS arm64, macOS x64, Windows x64 and Linux x64 build and package in parallel
-#   3. publish - one job creates the GitHub release with every artifact at once
-#   4. homebrew - update the Sheet cask for the latest release
-# The release only appears once all four builds succeed, so the website and the updater
-# never see a partial release. Asset names are fixed; the website and updater link to them.
+#   2. build   - selected platforms build and package in parallel (fail-fast: false)
+#   3. publish - creates or updates the GitHub release with the built artifacts
+#   4. homebrew - upstream-only guard (skipped on forks)
 
 on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and publish (e.g. v1.0.2; blank uses v<Cargo.toml version>)"
+        required: false
+        type: string
+        default: ""
+      platforms:
+        description: "Platforms to build"
+        required: false
+        type: choice
+        default: "windows-linux"
+        options:
+          - windows-linux
+          - all
+          - macos-only
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -28,6 +42,8 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
+      platforms: ${{ steps.version.outputs.platforms }}
+      matrix: ${{ steps.version.outputs.matrix }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -40,12 +56,22 @@ jobs:
       - name: Match the tag against the app version
         id: version
         env:
-          TAG: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
         run: |
           version=$(perl -0ne 'print $1 if /\[workspace\.package\][^\[]*?^version = "([^"]+)"/ms' apps/native/Cargo.toml)
           if [[ -z "$version" ]]; then
             echo "::error file=apps/native/Cargo.toml::No version under [workspace.package]"
             exit 1
+          fi
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            TAG="${INPUT_TAG:-v$version}"
+            PLATFORMS="${INPUT_PLATFORMS:-windows-linux}"
+          else
+            TAG="$REF_NAME"
+            PLATFORMS="all"
           fi
           if [[ "$TAG" != "v$version" ]]; then
             echo "::error file=apps/native/Cargo.toml::Tag $TAG does not match the app version $version. Set [workspace.package] version to ${TAG#v}, run cargo update --workspace, commit, then tag again."
@@ -57,9 +83,22 @@ jobs:
             echo "$stale"
             exit 1
           fi
+          case "$PLATFORMS" in
+            windows-linux)
+              matrix='[{"name":"Windows x64","os":"windows-latest","artifact":"windows-x64"},{"name":"Linux x64","os":"ubuntu-22.04","artifact":"linux-x64"}]' ;;
+            macos-only)
+              matrix='[{"name":"macOS arm64","os":"macos-latest","artifact":"macos-arm64"},{"name":"macOS x64","os":"macos-latest","target":"x86_64-apple-darwin","artifact":"macos-x64"}]' ;;
+            all)
+              matrix='[{"name":"macOS arm64","os":"macos-latest","artifact":"macos-arm64"},{"name":"macOS x64","os":"macos-latest","target":"x86_64-apple-darwin","artifact":"macos-x64"},{"name":"Windows x64","os":"windows-latest","artifact":"windows-x64"},{"name":"Linux x64","os":"ubuntu-22.04","artifact":"linux-x64"}]' ;;
+            *)
+              echo "::error::Unknown platforms option: $PLATFORMS"
+              exit 1 ;;
+          esac
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Releasing Compound Design $version" >> "$GITHUB_STEP_SUMMARY"
+          echo "platforms=$PLATFORMS" >> "$GITHUB_OUTPUT"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Releasing Compound Design $version ($PLATFORMS)" >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Build · ${{ matrix.name }}
@@ -67,24 +106,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
-      # Any failed platform blocks the release, so stop the others and save the minutes.
-      fail-fast: true
+      # Keep healthy platform builds running even if macOS runners hit queue limits.
+      fail-fast: false
       matrix:
-        include:
-          - name: macOS arm64
-            os: macos-latest
-            artifact: macos-arm64
-          # Cross-compiled on Apple silicon, so it needs no Intel runner.
-          - name: macOS x64
-            os: macos-latest
-            target: x86_64-apple-darwin
-            artifact: macos-x64
-          - name: Windows x64
-            os: windows-latest
-            artifact: windows-x64
-          - name: Linux x64
-            os: ubuntu-22.04
-            artifact: linux-x64
+        include: ${{ fromJson(needs.verify.outputs.matrix) }}
     defaults:
       run:
         shell: bash
@@ -204,10 +229,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.verify.outputs.tag }}
           VERSION: ${{ needs.verify.outputs.version }}
+          PLATFORMS: ${{ needs.verify.outputs.platforms }}
         run: |
           ls -lh assets
-          digest=$(sha256sum assets/Compound-Design-macos-arm64.dmg)
-          echo "dmg_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
+          if [[ -f assets/Compound-Design-macos-arm64.dmg ]]; then
+            digest=$(sha256sum assets/Compound-Design-macos-arm64.dmg)
+            echo "dmg_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
+          fi
           # Only the highest version becomes Latest; the website and the updater read it.
           latest=true
           current=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
@@ -223,8 +251,12 @@ jobs:
               gh release upload "$TAG" assets/* --clobber
               gh release edit "$TAG" --draft=false --latest="$latest" ;;
             *)
-              echo "::error::$TAG is already published. Published releases are never modified; delete it or release a new version."
-              exit 1 ;;
+              if [[ "$PLATFORMS" == "macos-only" ]]; then
+                gh release upload "$TAG" assets/* --clobber
+              else
+                echo "::error::$TAG is already published. Published releases are never modified; delete it or release a new version."
+                exit 1
+              fi ;;
           esac
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
           echo "Published [$TAG](https://github.com/$GH_REPO/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

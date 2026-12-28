@@ -1,13 +1,15 @@
 {
-  "name": "@sheet/site",
+  "name": "@compound-design/site",
   "private": true,
   "license": "MIT",
   "type": "module",
+  "engines": { "node": "24.x" },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:viewer": "node viewer/build.mjs",
-    "deploy": "vite build && wrangler deploy",
+    "deploy": "vercel --prod",
+    "test": "node --test tests/*.test.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {

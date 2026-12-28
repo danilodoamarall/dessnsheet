@@ -28,7 +28,7 @@ export function Agents({ active, select }: { active: Agent; select: (agent: Agen
         <div>
           <h2 id="agents-title">Connect your agent.</h2>
           <p className="description">
-            Choose the tool you already use. Once connected, your agent can read and edit layers while Sheet is open.
+            Choose the tool you already use. Once connected, your agent can read and edit layers while Compound Design is open.
           </p>
           <div className="clients" role="group" aria-label="Supported agents">
             {clients.map((name) => (
@@ -62,13 +62,13 @@ export function Agents({ active, select }: { active: Agent; select: (agent: Agen
           <div className="connection-body">
             {command
               ? <pre key={active}><code>{command}</code></pre>
-              : <p>Or open <strong>Settings → Agents</strong> in Sheet and choose <strong>Connect</strong> next to Cursor.</p>}
+              : <p>Or open <strong>Settings → Agents</strong> in Compound Design and choose <strong>Connect</strong> next to Cursor.</p>}
           </div>
           <p className="connection-tip" aria-live="polite">
             <span key={active}>
               {command
                 ? <>Run this in {active === 'VS Code' ? 'Bash or PowerShell' : 'your terminal'}, then restart {client}.</>
-                : 'Restart Cursor after connecting to use Sheet’s tools.'}
+                : 'Restart Cursor after connecting to use Compound Design’s tools.'}
             </span>
           </p>
         </div>

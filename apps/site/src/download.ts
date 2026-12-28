@@ -1,4 +1,4 @@
-export const REPO = 'https://github.com/DeepanshuMishraa/sheet'
+export const REPO = 'https://github.com/danilodoamarall/dessnsheet'
 export const RELEASES = `${REPO}/releases`
 export const platforms = ['macOS', 'Windows', 'Linux'] as const
 export type Platform = typeof platforms[number]
@@ -16,22 +16,45 @@ export const macChips = { arm64: 'Apple silicon', x64: 'Intel' } as const
 export type MacChip = keyof typeof macChips
 
 const files = {
-  macOS: { arm64: ['Sheet.dmg', 'Sheet-macos-arm64.dmg'], x64: ['Sheet-macos-x64.dmg'] },
-  Windows: ['Sheet-windows-x64.zip', 'Sheet-windows-x64.exe'],
-  Linux: ['Sheet-linux-x64.tar.gz', 'Sheet-linux-x64.AppImage'],
+  macOS: { arm64: ['Compound-Design-macos-arm64.dmg'], x64: ['Compound-Design-macos-x64.dmg'] },
+  Windows: ['Compound-Design-windows-x64.zip', 'Compound-Design-windows-x64.exe'],
+  Linux: ['Compound-Design-linux-x64.tar.gz', 'Compound-Design-linux-x64.AppImage'],
+}
+
+type Release = { tag_name: string; assets: { name: string }[] }
+
+// Verified published assets; keep downloads usable when GitHub's public API is unavailable.
+const verifiedRelease: Release = {
+  tag_name: 'v1.0.2',
+  assets: [
+    { name: 'Compound-Design-windows-x64.zip' },
+    { name: 'Compound-Design-linux-x64.tar.gz' },
+  ],
+}
+
+function releaseInfo({ tag_name, assets }: Release, latest: boolean) {
+  const names = new Set(assets.map(asset => asset.name))
+  return {
+    version: String(tag_name),
+    latest,
+    file: (platform: Platform, chip: MacChip) =>
+      (platform === 'macOS' ? files.macOS[chip] : files[platform]).find((name) => names.has(name)),
+  }
 }
 
 export async function getRelease() {
-  const response = await fetch('https://api.github.com/repos/DeepanshuMishraa/sheet/releases/latest', {
-    signal: AbortSignal.timeout(5000),
-  })
-  if (!response.ok) throw new Error('Open GitHub to choose a build.')
-  const { tag_name, assets } = await response.json()
-  const names = new Set(assets.map((asset: { name: string }) => asset.name))
-  return {
-    version: String(tag_name),
-    native: names.has('sheet-macos.json') || names.has('Sheet-windows-x64.zip') || names.has('Sheet-linux-x64.tar.gz'),
-    file: (platform: Platform, chip: MacChip) =>
-      (platform === 'macOS' ? files.macOS[chip] : files[platform]).find((name) => names.has(name)),
+  try {
+    const response = await fetch('https://api.github.com/repos/danilodoamarall/dessnsheet/releases/latest', {
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!response.ok) throw new Error('Release lookup failed.')
+    const release = await response.json()
+    if (typeof release.tag_name !== 'string' || !/^v\d+\.\d+\.\d+$/.test(release.tag_name)
+      || !Array.isArray(release.assets) || !release.assets.every((asset: { name?: unknown } | null) => asset && typeof asset.name === 'string')) {
+      throw new Error('Invalid release data.')
+    }
+    return releaseInfo(release, true)
+  } catch {
+    return releaseInfo(verifiedRelease, false)
   }
 }

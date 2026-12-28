@@ -6,7 +6,6 @@ import { Handoff } from './handoff'
 import { ImportDesign, Review } from './workflow'
 import { Questions } from './faq'
 import { Icon, DownloadIcon } from './icons'
-import { HomebrewInstall } from './install-command'
 import { GitHubMark, PlatformMark, type Agent } from './marks'
 import { Prototype } from './prototype'
 import { Showcase } from './showcase'
@@ -17,9 +16,9 @@ const platform = detectPlatform()
 
 function Brand() {
   return (
-    <a className="brand" href="#main" aria-label="Sheet home">
-      <img src="/sheet.png?v=kit" width="36" height="36" alt="" />
-      Sheet
+    <a className="brand" href="#main" aria-label="Compound Design home">
+      <img src="/compound-design.png" width="36" height="36" alt="" />
+      <span>Compound Design</span>
     </a>
   )
 }
@@ -47,7 +46,7 @@ function GitHub() {
   const [stars, setStars] = useState<number>()
   const count = stars?.toLocaleString('en', { notation: 'compact' })
   useEffect(() => {
-    const cacheKey = 'sheet-site:stars'
+    const cacheKey = 'compound-design-site:stars'
     try {
       const value = sessionStorage.getItem(cacheKey)
       if (value && Number.isInteger(Number(value))) {
@@ -56,7 +55,7 @@ function GitHub() {
       }
     } catch {}
     const controller = new AbortController()
-    fetch('https://api.github.com/repos/DeepanshuMishraa/sheet', { signal: controller.signal })
+    fetch('https://api.github.com/repos/danilodoamarall/dessnsheet', { signal: controller.signal })
       .then((res) => res.ok ? res.json() : null)
       .then((data) => {
         if (typeof data?.stargazers_count !== 'number') return
@@ -67,7 +66,7 @@ function GitHub() {
     return () => controller.abort()
   }, [])
   return (
-    <a className="github" href={REPO} aria-label={count ? `GitHub ${count} stars, Sheet source code` : 'Sheet on GitHub'}>
+    <a className="github" href={REPO} aria-label={count ? `GitHub ${count} stars, Compound Design source code` : 'Compound Design on GitHub'}>
       <GitHubMark />
       {count ? (
         <span className="star-count">
@@ -159,7 +158,7 @@ function DownloadButton({ onClick }: { onClick: () => void }) {
   return (
     <button className="button primary" aria-haspopup="dialog" onClick={onClick}>
       {platform ? <PlatformMark target={platform} /> : <DownloadIcon />}
-      {platform ? `Download for ${platform === 'macOS' ? 'Mac' : platform}` : 'Download Sheet'}
+      {platform && platform !== 'macOS' ? `Download for ${platform}` : 'Choose your download'}
     </button>
   )
 }
@@ -169,11 +168,10 @@ function Closing({ onDownload }: { onDownload: () => void }) {
     <section className="closing" id="download">
       <img className="closing-art" loading="lazy" src="/art/murmur-type.webp" alt="" />
       <PaperPlane />
-      <img className="closing-logo" src="/sheet.png?v=kit" width="80" height="80" alt="" />
-      <h2>Start with a blank Sheet.</h2>
+      <img className="closing-logo" src="/compound-design.png" width="80" height="80" alt="" />
+      <h2>Your next idea starts here.</h2>
       <p className="intro">Free and open source. No account needed.</p>
       <DownloadButton onClick={onDownload} />
-      <HomebrewInstall />
       <div id="platforms">
         <button onClick={onDownload} aria-haspopup="dialog">macOS, Windows &amp; Linux <Icon name="next" /></button>
       </div>
@@ -215,7 +213,7 @@ export function App() {
         <Questions />
         <Closing onDownload={open} />
       </main>
-      {downloading && <DownloadDialog initial={platform ?? 'macOS'} onClose={() => setDownloading(false)} />}
+      {downloading && <DownloadDialog initial={platform ?? 'Windows'} onClose={() => setDownloading(false)} />}
     </>
   )
 }

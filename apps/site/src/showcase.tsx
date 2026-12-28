@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion, useSpring } from 'motion/react'
 import { Editor } from './editor'
 import { Icon, type IconName } from './icons'
-import { HomebrewInstall } from './install-command'
 import type { Agent } from './marks'
 import { Sticker } from './sticker'
 import './editor.css'
@@ -68,10 +67,10 @@ function Hero({ children }: { children: ReactNode }) {
         </Sticker></span>
       </h1>
       <p className="intro">
-        Sheet is an open-source canvas for designing interfaces. Ask your agent for a layout, then edit every layer by hand.
+        Compound Design is an open-source canvas for designing interfaces. Ask your agent for a layout, then edit every layer by hand.
       </p>
       <div className="actions">{children}</div>
-      <HomebrewInstall />
+      <p className="download-hint">Desktop app for Windows and Linux. Choose your system to see available builds.</p>
     </div>
   )
 }
@@ -135,14 +134,14 @@ export function Showcase({ download, agent }: { download: ReactNode; agent: Agen
         id="demo"
         ref={stage}
         tabIndex={-1}
-        aria-label="Interactive Sheet preview"
+        aria-label="Interactive Compound Design preview"
         onKeyDown={(event) => {
           if (event.key === 'Escape') select('Design')
         }}
       >
         <Editor scene={scene} select={select} playing={live} agent={agent} />
         <figcaption>
-          <div className="chapters" role="group" aria-label="Explore Sheet">
+          <div className="chapters" role="group" aria-label="Explore Compound Design">
             {scenes.map(({ id, icon }) => (
               <button
                 key={id}

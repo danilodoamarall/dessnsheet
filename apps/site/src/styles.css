@@ -870,3 +870,10 @@ html:has(dialog[open]) { overflow: hidden; }
     animation: none !important;
   }
 }
+
+/* Compound Design brand and desktop download guidance. */
+.brand { flex-shrink: 0; }
+.brand span { line-height: 1.05; max-width: 160px; }
+.hero .download-hint { margin: 18px auto 0; max-width: 480px; font-size: .875rem; color: var(--hero-copy); }
+@media (max-width: 1050px) and (min-width: 681px) { .mast nav { gap: 16px; } .brand { font-size: 1.375rem; gap: 8px; } .brand span { max-width: 115px; } }
+@media (max-width: 680px) { .brand span { max-width: 115px; font-size: 1.125rem; } }

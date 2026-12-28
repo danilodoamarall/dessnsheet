@@ -6,8 +6,8 @@ import './faq.css'
 const questions = [
   {
     id: 'price',
-    title: 'Is Sheet free?',
-    answer: <>Yes. Sheet is open source under the <a href={`${REPO}/blob/main/LICENSE`}>MIT license</a>. You don’t need an account or a subscription. If you connect a paid agent, its usual charges still apply.</>,
+    title: 'Is Compound Design free?',
+    answer: <>Yes. Compound Design is open source under the <a href={`${REPO}/blob/main/LICENSE`}>MIT license</a>. You don’t need an account or a subscription. If you connect a paid agent, its usual charges still apply.</>,
   },
   {
     id: 'without-ai',
@@ -17,12 +17,12 @@ const questions = [
   {
     id: 'storage',
     title: 'Where are my designs saved?',
-    answer: 'On your computer. Sheet stores your designs in a SQLite database and keeps your assets in a folder next to it. Back them up together. If you use an agent, its provider’s data policies apply to what you share with it.',
+    answer: 'On your computer. Compound Design stores your designs in a SQLite database and keeps your assets in a folder next to it. Back them up together. If you use an agent, its provider’s data policies apply to what you share with it.',
   },
   {
     id: 'setup',
     title: 'Can I connect an agent without a terminal?',
-    answer: <>Open <strong>Settings → Agents</strong> in Sheet and choose <strong>Connect</strong> next to your agent. Restart the agent and leave Sheet open while you work.</>,
+    answer: <>Open <strong>Settings → Agents</strong> in Compound Design and choose <strong>Connect</strong> next to your agent. Restart the agent and leave Compound Design open while you work.</>,
   },
   {
     id: 'undo',
@@ -32,17 +32,17 @@ const questions = [
   {
     id: 'components',
     title: 'Can I use my own React components?',
-    answer: <>In <strong>Components</strong>, select <strong>+ → Paste JSX or TSX</strong>. Sheet turns supported markup into editable layers without running your JavaScript. If your component uses hooks or event handlers, paste just the part that renders the interface.</>,
+    answer: <>In <strong>Components</strong>, select <strong>+ → Paste JSX or TSX</strong>. Compound Design turns supported markup into editable layers without running your JavaScript. If your component uses hooks or event handlers, paste just the part that renders the interface.</>,
   },
   {
     id: 'formats',
     title: 'Which formats can I export?',
-    answer: 'Export a page or a selection as React (JSX or TSX) or HTML with CSS or Tailwind. Choose PNG or JPG for a still image, or JSON for the whole document. Your original stays editable in Sheet.',
+    answer: 'Export a page or a selection as React (JSX or TSX) or HTML with CSS or Tailwind. Choose PNG or JPG for a still image, or JSON for the whole document. Your original stays editable in Compound Design.',
   },
   {
     id: 'install',
     title: 'How do I get the editor shown here?',
-    answer: <>This site previews the native editor. <a href={`${REPO}#run-from-source`}>Run Sheet from source</a> to try the newest features, or download the <a href={`${RELEASES}/latest`}>latest release</a> for your operating system.</>,
+    answer: <>This site previews the native editor. <a href={`${REPO}#run-from-source`}>Run Compound Design from source</a> to try the newest features, or download the <a href={`${RELEASES}/latest`}>latest release</a> for your operating system.</>,
   },
 ]
 

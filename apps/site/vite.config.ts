@@ -3,5 +3,7 @@ import viteReact from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [viteReact()],
+  // Keep this standalone site independent of parent-workspace PostCSS settings.
+  css: { postcss: { plugins: [] } },
   server: { host: '127.0.0.1', port: 1422, strictPort: true },
 })

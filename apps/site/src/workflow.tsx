@@ -17,7 +17,7 @@ const sources = [
     label: 'Forma.fig',
     color: '#254afd',
     ink: '#fffdeb',
-    text: <>Open a .fig file, import a Figma link, or paste a selection. Keep editing the text, vectors, and auto layout in Sheet.</>,
+    text: <>Open a .fig file, import a Figma link, or paste a selection. Keep editing the text, vectors, and auto layout in Compound Design.</>,
     icon: <img src={figma} alt="" />,
   },
   {
@@ -27,7 +27,7 @@ const sources = [
     label: 'Bloom · Web',
     color: '#fff2ce',
     ink: '#271c16',
-    text: <>Give your agent a URL or use <a href={`${REPO}/tree/main/extensions/browser-capture`}>Capture to Sheet</a> in Chrome. You can rewrite a headline or swap a photo right on the captured page.</>,
+    text: <>Give your agent a URL or use <a href={`${REPO}/tree/main/extensions/browser-capture`}>Capture to Compound Design</a> in Chrome. You can rewrite a headline or swap a photo right on the captured page.</>,
     icon: <svg viewBox="0 0 32 32" aria-hidden="true">
       <path fill="#ea4335" d="M2.14 8A16 16 0 0 1 29.86 8H16a8 8 0 0 0-6.93 12Z" />
       <path fill="#34a853" d="M2.14 8l6.93 12a8 8 0 0 0 13.86 0L16 32A16 16 0 0 1 2.14 8Z" />
@@ -42,7 +42,7 @@ const sources = [
     label: 'Offset.html',
     color: '#ff692a',
     ink: '#241b17',
-    text: <>Paste a snippet or open an HTML file. Sheet turns the markup and CSS into layers you can move, resize, and restyle.</>,
+    text: <>Paste a snippet or open an HTML file. Compound Design turns the markup and CSS into layers you can move, resize, and restyle.</>,
     icon: <svg viewBox="0 0 24 26" aria-hidden="true">
       <path fill="white" fillRule="evenodd" d="M1 1h22l-2 21-9 3-9-3zM5.2 5h13.6l-.27 2.66H8.15l.27 2.6h9.86l-.7 8.2L12 20.25 6.36 18.5l-.35-4.22H8.7l.2 2.15 3.1 1 3.05-1 .32-3.5H5.92z" />
     </svg>,

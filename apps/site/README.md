@@ -28,9 +28,12 @@ preset. `vercel.json` sets installation to `npm ci`, checks types before buildin
 serves `dist`, and supports the existing client-side guide routes.
 The site needs no environment variables or backend credentials.
 
-Alternatively, from this directory use an authenticated Vercel CLI:
+Keep access to files outside the root directory enabled: the type check also
+validates the shared viewer, which imports the native shader registry.
+For a CLI deployment, run from the **repository root**, so those files are uploaded:
 
 ```sh
+npx vercel link --project compound-design-desktop
 npx vercel --prod
 ```
 

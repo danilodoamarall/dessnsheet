@@ -13,6 +13,76 @@ fn home() -> PathBuf {
 const URL: &str = "http://127.0.0.1:4200/mcp";
 fn http() -> Endpoint { Endpoint::Http(URL.into()) }
 
+#[test]
+fn discovery_uses_local_profiles_without_creating_settings() {
+    let temp = tempfile::tempdir().expect("isolated home");
+    let root = temp.path();
+    for agent in [Agent::ClaudeCode, Agent::Codex, Agent::GrokBuild, Agent::OpenCode, Agent::Antigravity, Agent::Pi, Agent::PrimeAgent] {
+        assert!(!agent.detected(root), "{agent:?} has no profile");
+        assert!(!agent.detected(Path::new("")), "never scan the working directory");
+    }
+    assert_eq!(root.read_dir().expect("home").count(), 0);
+    for (agent, profile) in [
+        (Agent::ClaudeCode, ".claude"), (Agent::Codex, ".codex"), (Agent::GrokBuild, ".cursor"),
+        (Agent::OpenCode, ".local/share/opencode"), (Agent::Antigravity, ".gemini/antigravity"),
+        (Agent::Pi, ".pi/agent"), (Agent::PrimeAgent, ".prime/agent"),
+    ] {
+        std::fs::create_dir_all(root.join(profile)).expect("profile");
+        assert!(agent.detected(root), "{agent:?} has a profile");
+        assert!(!agent.config_path(root).exists(), "discovery wrote the configuration");
+    }
+}
+
+#[test]
+fn discovery_recognizes_windows_installations_before_first_run() {
+    for (agent, relative) in [
+        (Agent::Codex, "AppData/Roaming/npm/codex.cmd"),
+        (Agent::ClaudeCode, ".local/bin/claude.exe"),
+        (Agent::ClaudeCode, "AppData/Roaming/npm/claude.cmd"),
+        (Agent::VsCode, "AppData/Local/Programs/Microsoft VS Code/Code.exe"),
+        (Agent::GithubCopilot, "AppData/Local/Programs/Microsoft VS Code/bin/code.cmd"),
+        (Agent::GrokBuild, "AppData/Local/Programs/cursor/Cursor.exe"),
+        (Agent::Antigravity, "AppData/Local/Programs/Antigravity/Antigravity.exe"),
+        (Agent::OpenCode, "AppData/Roaming/npm/opencode.cmd"),
+        (Agent::OpenCode, "AppData/Local/Programs/OpenCode/OpenCode.exe"),
+    ] {
+        let temp = tempfile::tempdir().expect("isolated home");
+        let root = temp.path();
+        let path = root.join(relative);
+        assert!(!agent.windows_installation(root));
+        write_atomic(&path, "inert test file").expect("launcher marker");
+        assert!(agent.windows_installation(root), "missing {relative}");
+        #[cfg(windows)]
+        assert!(agent.detected(root));
+        assert_eq!(std::fs::read_to_string(&path).expect("unchanged"), "inert test file");
+        assert!(!root.join(".codex").exists());
+        assert!(!root.join(".claude.json").exists());
+    }
+    let temp = tempfile::tempdir().expect("isolated home");
+    std::fs::create_dir_all(temp.path().join("AppData/Roaming/npm/codex.cmd")).expect("directory");
+    write_atomic(&temp.path().join("Downloads/codex.cmd"), "unrelated file").expect("unrelated");
+    assert!(!Agent::Codex.windows_installation(temp.path()));
+}
+
+#[test]
+fn detecting_and_connecting_codex_leaves_other_agents_alone() {
+    let temp = tempfile::tempdir().expect("isolated home");
+    let root = temp.path();
+    let claude = Agent::ClaudeCode.config_path(root);
+    let codex = Agent::Codex.config_path(root);
+    write_atomic(&claude, "unreadable configuration").expect("fixture");
+    write_atomic(&codex, "model = \"local-model\"\n").expect("fixture");
+    let endpoint = stdio(root);
+    assert!(Agent::ClaudeCode.detected(root));
+    assert!(Agent::Codex.detected(root));
+    assert_eq!(configuration(Agent::Codex, &endpoint, root), Configuration::Missing);
+    assert_eq!(std::fs::read_to_string(&codex).expect("unchanged"), "model = \"local-model\"\n");
+    install_agent(Agent::Codex, &endpoint, root).expect("connect selected agent");
+    assert_eq!(configuration(Agent::Codex, &endpoint, root), Configuration::Current);
+    assert!(std::fs::read_to_string(codex).expect("codex").contains("local-model"));
+    assert_eq!(std::fs::read_to_string(claude).expect("claude"), "unreadable configuration");
+}
+
 fn launcher(home: &Path) -> PathBuf {
     let path = home.join("Compound Design Install").join(if cfg!(windows) { "compound-design-mcp.exe" } else { "compound-design-mcp" });
     write_atomic(&path, "test launcher").expect("write launcher");

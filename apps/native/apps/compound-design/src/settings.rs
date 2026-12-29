@@ -213,7 +213,17 @@ impl Default for Prefs {
 
 impl Prefs {
     pub fn load_at(path: &std::path::Path) -> Prefs {
-        let Ok(text) = std::fs::read_to_string(path) else { return Prefs::default() };
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                let locales = rune::system_languages();
+                return Prefs {
+                    language: Language::initial(locales.first().map_or("", String::as_str)),
+                    ..Prefs::default()
+                };
+            }
+            Err(_) => return Prefs::default(),
+        };
         let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
         let dimension = |key: &str, default| {
             v[key].as_f64().map(|x| x as f32).filter(|x| x.is_finite() && *x > 0.0).unwrap_or(default)
@@ -317,8 +327,17 @@ impl App {
         }
     }
 
-    fn choose_transport(&mut self, transport: AgentTransport) {
-        if self.prefs.agent_transport == transport { return; }
+    pub(crate) fn choose_transport(&mut self, transport: AgentTransport) {
+        if self.prefs.agent_transport == transport {
+            // Welcome can recommend the bundled launcher without changing the saved mode.
+            // Choosing the saved mode explicitly cancels just that recommendation.
+            if let Some(o) = self.onboarding.as_mut()
+                && o.transport(transport) != transport
+            {
+                o.set_endpoint(transport.endpoint(&self.server, &self.db));
+            }
+            return;
+        }
         self.set_prefs(|p| p.agent_transport = transport);
         let endpoint = self.agent_endpoint();
         if let Some(o) = self.onboarding.as_mut() {

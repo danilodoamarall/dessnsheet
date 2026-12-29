@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { REPO, RELEASES } from './download'
+import { downloads, sourceTree } from './download'
 import { rich, t, type Message } from './i18n'
 import './faq.css'
 
@@ -13,7 +13,7 @@ const questions: { id: string; title: Message; answer: Message }[] = [
   {
     id: 'without-ai',
     title: 'Can I design without an AI agent?',
-    answer: 'Yes. Draw frames, arrange layers with flexbox or grid, and edit the CSS yourself. You can build and test a prototype without connecting an agent.',
+    answer: 'Yes. On Windows, choose a sales dashboard, mobile wallet, product page or team management screen on <b>Home</b>. Each click opens a new editable copy. You can also start with a blank design.',
   },
   {
     id: 'storage',
@@ -23,7 +23,7 @@ const questions: { id: string; title: Message; answer: Message }[] = [
   {
     id: 'setup',
     title: 'Can I connect an agent without a terminal?',
-    answer: 'In <b>Settings → Agents</b>, choose <b>HTTP endpoint</b> or <b>Stdio</b>. Next to your agent, click <b>Set up</b>, <b>Use stdio</b>, or <b>Use HTTP</b>, then restart the agent. Stdio works with Compound Design closed and the background server off.',
+    answer: 'Yes. The Windows welcome screen lists detected agents first. Choose the one you trust, then restart it. To connect another one later, go to <b>Settings → Agents</b>.',
   },
   {
     id: 'undo',
@@ -43,14 +43,14 @@ const questions: { id: string; title: Message; answer: Message }[] = [
   {
     id: 'install',
     title: 'How do I get the editor shown here?',
-    answer: 'This site previews the native editor. <source>Run Compound Design from source</source> to try the newest features, or download the <latest>latest release</latest> for your operating system.',
+    answer: 'For Windows x64, run the <latest>pilot installer</latest> or extract the entire portable ZIP and open Compound Design.exe. The Linux x64 preview is experimental. You can also <source>browse the source code</source>.',
   },
 ]
 
 const links = {
-  license: (text: string) => <a href={`${REPO}/blob/main/LICENSE`}>{text}</a>,
-  source: (text: string) => <a href={`${REPO}#run-from-source`}>{text}</a>,
-  latest: (text: string) => <a href={`${RELEASES}/latest`}>{text}</a>,
+  license: (text: string) => <a href={`${sourceTree}/LICENSE`}>{text}</a>,
+  source: (text: string) => <a href={sourceTree}>{text}</a>,
+  latest: (text: string) => <a href={downloads.Windows.url}>{text}</a>,
 }
 
 function linkedQuestion() {

@@ -25,17 +25,14 @@ const clients = Object.keys(commands) as Agent[]
 export function Agents({ active, select }: { active: Agent; select: (agent: Agent) => void }) {
   const command = commands[active]
   const client = active === 'GitHub Copilot' ? 'Copilot CLI' : active
+  const prompt = t('In Compound Design, create a new editable sales dashboard with a weekly chart and a table of orders. Use sample data and keep my other designs unchanged.')
   return (
     <section className="agents" id="agents" aria-labelledby="agents-title">
       <div className="agent-setup">
         <div>
           <h2 id="agents-title">{t('Connect your agent.')}</h2>
           <p className="description">
-            {t('These commands use HTTP. For on-demand access, choose Stdio in Compound Design’s Settings → Agents. Click “Set up” or “Use stdio” next to your agent, then restart it.')}
-          </p>
-          <p className="agent-version">
-            {t('For v1.0.2, use Settings → Agents. These commands require the independent build.')}
-            <br />{t('Agent skill')}{' '}<code>compound-design-guide</code>
+            {t('In the Windows welcome screen, choose a trusted agent and restart it. You can also connect later in Settings → Agents.')}
           </p>
           <div className="clients" role="group" aria-label={t('Supported agents')}>
             {clients.map((name) => (
@@ -62,17 +59,28 @@ export function Agents({ active, select }: { active: Agent; select: (agent: Agen
               onChange={select}
               icon={(name) => <AgentMark key={name} name={name} />}
             />
-            {active === 'Grok Build' && <a className="copy-button" href={grokBuildLink}>{t('Open in Grok Build')} <Icon name="external" /></a>}
-            <CopyButton key={active} text={command} label={t('Copy command')} />
+            <CopyButton key={prompt} text={prompt} label={t('Copy prompt')} />
           </div>
           <div className="connection-body">
-            <pre key={active}><code>{command}</code></pre>
+            <p className="agent-prompt">{prompt}</p>
           </div>
           <p className="connection-tip" aria-live="polite">
-            <span key={active}>
-              {t(active === 'VS Code' ? 'Run this in Bash or PowerShell, then restart {0}.' : 'Run this in your terminal, then restart {0}.', client)}
-            </span>
+            <span key={active}>{t('Paste this prompt into a new chat in {0}.', active)}</span>
           </p>
+          <details className="advanced-setup">
+            <summary>{t('Advanced setup via HTTP')}</summary>
+            <div className="connection-bar">
+              {active === 'Grok Build' && <a className="copy-button" href={grokBuildLink}>{t('Open in Grok Build')} <Icon name="external" /></a>}
+              <CopyButton key={active} text={command} label={t('Copy command')} />
+            </div>
+            <div className="connection-body">
+              <pre key={active}><code>{command}</code></pre>
+            </div>
+            <p className="connection-tip">
+              {t(active === 'VS Code' ? 'Run this in Bash or PowerShell, then restart {0}.' : 'Run this in your terminal, then restart {0}.', client)}
+            </p>
+            <p className="agent-version">{t('Agent skill')}{' '}<code>compound-design-guide</code></p>
+          </details>
         </div>
       </div>
     </section>

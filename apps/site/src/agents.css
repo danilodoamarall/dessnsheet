@@ -118,6 +118,11 @@
   text-wrap: pretty;
 }
 .connection-tip span { display: block; }
+.agent-prompt { user-select: all; text-wrap: pretty; }
+.advanced-setup { border-top: 1px solid var(--line); margin-top: 14px; }
+.advanced-setup summary { padding: 12px 8px 4px; color: var(--blue); cursor: pointer; font-size: .9375rem; }
+.advanced-setup[open] summary { padding-bottom: 12px; }
+.advanced-setup .connection-bar { justify-content: flex-end; }
 
 @media (hover: hover) and (pointer: fine) {
   .clients button:hover::before {

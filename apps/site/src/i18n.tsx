@@ -1,9 +1,10 @@
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react'
 import { messages } from './messages'
+import { ptBR } from './pt-BR'
 
 const STORAGE_KEY = 'compound-design-site:language'
 
-export const languages = { English: 'en', 한국어: 'ko', 日本語: 'ja', 简体中文: 'zh-Hans' } as const
+export const languages = { English: 'en', 'Português (Brasil)': 'pt-BR', 한국어: 'ko', 日本語: 'ja', 简体中文: 'zh-Hans' } as const
 export type LanguageName = keyof typeof languages
 type Language = typeof languages[LanguageName]
 export type Message = keyof typeof messages
@@ -17,10 +18,13 @@ let language: Language = readStored()
 function readStored(): Language {
   try {
     const value = localStorage.getItem(STORAGE_KEY)
-    return Object.values(languages).find((id) => id === value) ?? 'en'
+    const saved = Object.values(languages).find((id) => id === value)
+    if (saved) return saved
   } catch {
-    return 'en'
+    // Storage may be unavailable in private browsing.
   }
+  if (/^\/baixar\/?$/.test(globalThis.location?.pathname ?? '')) return 'pt-BR'
+  return /^pt(?:-|$)/i.test(globalThis.navigator?.language ?? '') ? 'pt-BR' : 'en'
 }
 
 /** Puts the language on the document, which fonts, line breaks and screen readers go by. */
@@ -55,7 +59,9 @@ export function useLanguage(): LanguageName {
 
 /** The message in the chosen language. Call it while rendering, under `useLanguage`. */
 export function t(message: Message, ...values: (string | number)[]): string {
-  const text = language === 'en' ? message.replace(/#\w+$/, '') : messages[message][columns[language]]
+  const localized = language === 'pt-BR' ? ptBR[message]
+    : language === 'en' ? undefined : messages[message]?.[columns[language]]
+  const text = localized ?? message.replace(/#\w+$/, '')
   return text.replace(/\{(\d)\}/g, (_, index) => String(values[Number(index)]))
 }
 

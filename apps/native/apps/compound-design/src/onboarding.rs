@@ -5,6 +5,7 @@ use rune::{Color, Cx, El, Key, KeyEvent, Spring, TextStyle, Transition, Tx, col,
 use compound_design_setup::{Agent, Configuration, Endpoint};
 
 use crate::icons::{agent_logo_color, icon};
+use crate::settings::AgentTransport;
 use crate::sound::{self, Cue};
 use crate::theme::{Accent, Theme, mo, ty};
 use crate::widgets::{Felt, label, tick};
@@ -68,7 +69,7 @@ impl Print {
 
     fn caption(self) -> &'static str {
         match self {
-            Self::Forma => tr!("An infinite canvas for you and your agents. Built with HTML and CSS."),
+            Self::Forma => tr!("Start with an editable example on Home, draw your own screen or ask your AI agent to create one."),
             Self::Offset => tr!("Paste HTML as editable layers. Change the layout, type and color right on the canvas."),
             Self::Bloom => tr!("Pin a comment to a layer and attach a reference image. Your agent can see both."),
         }
@@ -111,12 +112,17 @@ pub struct Onboarding {
     leaving: Option<rune::time::Instant>,
     endpoint: Option<Endpoint>,
     configs: [Configuration; Agent::ALL.len()],
+    detected: [bool; Agent::ALL.len()],
+    advanced: bool,
+    suggest_launcher: bool,
+    setup_error: Option<String>,
     pub message: Option<String>,
 }
 
 impl Onboarding {
     pub fn new(endpoint: Option<Endpoint>) -> Self {
         let configs = crate::settings::agent_configs(endpoint.as_ref());
+        let home = crate::settings::home();
         Self {
             page: Page::Tour,
             print: Print::Forma,
@@ -125,6 +131,10 @@ impl Onboarding {
             leaving: None,
             endpoint,
             configs,
+            detected: Agent::ALL.map(|agent| agent.detected(&home)),
+            advanced: false,
+            suggest_launcher: true,
+            setup_error: None,
             message: None,
         }
     }
@@ -132,13 +142,32 @@ impl Onboarding {
     pub(crate) fn set_endpoint(&mut self, endpoint: Option<Endpoint>) {
         self.configs = crate::settings::agent_configs(endpoint.as_ref());
         self.endpoint = endpoint;
+        self.setup_error = None;
         self.message = None;
+    }
+
+    pub(crate) fn transport(&self, saved: AgentTransport) -> AgentTransport {
+        match self.endpoint {
+            Some(Endpoint::Stdio { .. }) => AgentTransport::Stdio,
+            Some(Endpoint::Http(_)) => AgentTransport::Http,
+            None => saved,
+        }
     }
 
     pub fn at(mut self, page: Page) -> Self {
         self.page = page;
         self.started = true;
         self
+    }
+
+    fn choices(&self) -> Vec<(Agent, Configuration, bool)> {
+        // Copilot and VS Code share a file. The two entries must never offer competing actions.
+        let mut choices: Vec<_> = Agent::ALL.into_iter().enumerate()
+            .filter(|(_, agent)| *agent != Agent::GithubCopilot)
+            .map(|(i, agent)| (agent, self.configs[i], self.detected[i]))
+            .collect();
+        choices.sort_by_key(|&(_, _, detected)| !detected);
+        choices
     }
 }
 
@@ -164,6 +193,17 @@ impl App {
         {
             o.page = page;
             o.message = None;
+            o.setup_error = None;
+            // Suggest the bundled launcher on a clean first run. Only a click on an
+            // agent persists this choice. Reopening Welcome respects previous setups.
+            if page == Page::Agents && std::mem::take(&mut o.suggest_launcher)
+                && !self.prefs.onboarded && !o.advanced
+                && self.prefs.agent_transport == AgentTransport::Http
+                && o.configs.iter().all(|state| *state == Configuration::Missing)
+                && let Some(local) = AgentTransport::Stdio.endpoint(&self.server, &self.db)
+            {
+                o.set_endpoint(Some(local));
+            }
             tick(tx);
             self.cue(Cue::Step);
         }
@@ -189,10 +229,20 @@ impl App {
     }
 
     fn welcome_connect(&mut self, agent: Agent, tx: &mut Tx) {
+        if self.onboarding.as_ref().is_some_and(|o| matches!(o.endpoint, Some(Endpoint::Stdio { .. }))) {
+            self.choose_transport(AgentTransport::Stdio);
+        }
         self.connect_agent(agent);
         let Some(endpoint) = self.onboarding.as_ref().and_then(|o| o.endpoint.as_ref()) else { return };
         let state = compound_design_setup::configuration(agent, endpoint, &crate::settings::home());
         if let Some(o) = &mut self.onboarding {
+            if state == Configuration::Current {
+                o.setup_error = None;
+                o.message = Some(tr!("Restart {{0}}, then ask it to create a screen in Compound Design.", agent.label()));
+            } else {
+                // Keep configuration paths and transport errors behind the advanced disclosure.
+                o.setup_error = o.message.take();
+            }
             for (other, config) in Agent::ALL.into_iter().zip(&mut o.configs) {
                 if other == agent {
                     *config = state;
@@ -202,6 +252,16 @@ impl App {
         tick(tx);
         if state == Configuration::Current {
             self.cue(Cue::Connect);
+        }
+    }
+
+    fn welcome_advanced(&mut self, tx: &mut Tx) {
+        if let Some(o) = &mut self.onboarding {
+            o.advanced = !o.advanced;
+            if !o.advanced && o.message.as_deref() == Some("MCP address copied.") {
+                o.message = None;
+            }
+            tick(tx);
         }
     }
 }
@@ -435,42 +495,38 @@ fn appearance(s: &App, t: &Theme) -> El {
 }
 
 fn agents(s: &App, o: &Onboarding, t: &Theme, compact: bool) -> El {
-    // VS Code and GitHub Copilot use the same MCP configuration. Show one action for that file.
     let available = o.endpoint.is_some();
-    let slot = |agent: Agent| {
-        let state = Agent::ALL
-            .into_iter()
-            .zip(o.configs)
-            .find(|(a, _)| *a == agent)
-            .map(|(_, config)| config)
-            .unwrap_or(Configuration::Missing);
+    let transport = o.transport(s.prefs.agent_transport);
+    let slot = |(agent, state, detected): (Agent, Configuration, bool)| {
         let name = if agent == Agent::VsCode { "VS Code / Copilot" } else { agent.label() };
         let (glyph, action, color) = match state {
+            _ if !available => ("", tr!("Unavailable"), t.muted_fg),
             Configuration::Current => ("check", tr!("Configured"), t.success),
-            Configuration::OtherTransport => ("reset", s.prefs.agent_transport.switch_label(), t.ink),
-            Configuration::NeedsUpdate => ("reset", tr!("Update"), t.ink),
+            Configuration::OtherTransport if o.advanced => ("reset", transport.switch_label(), t.ink),
+            Configuration::OtherTransport | Configuration::NeedsUpdate => ("reset", tr!("Update"), t.ink),
             Configuration::Invalid => ("warning-triangle", tr!("Check configuration"), t.destructive),
-            Configuration::Missing => ("plus", tr!("Add"), t.muted_fg),
+            Configuration::Missing if detected => ("plus", tr!("Detected · Connect"), t.selection),
+            Configuration::Missing => ("plus", tr!("Connect"), t.muted_fg),
         };
         let enabled = available && state != Configuration::Current;
         let key = format!("welcome/agent/{}", agent.id());
         let mut button = row()
             .key(key.clone())
             .w(212.)
-            .h(if compact { 39. } else { 48. })
-            .px(14.)
-            .gap(11.)
+            .h(if compact { 44. } else { 52. })
+            .px(12.)
+            .gap(9.)
             .radius(12.)
             .continuous_corners()
             .items_center()
-            .fill(t.surface)
-            .border(1., t.edge)
+            .fill(if detected { t.surface.mix(t.selection, 0.055) } else { t.surface })
+            .border(1., if detected { t.edge.mix(t.selection, 0.42) } else { t.edge })
             .role("button")
-            .label(format!("{name}, {}", if available { action } else if s.prefs.agent_transport == crate::settings::AgentTransport::Stdio {
-                tr!("Stdio unavailable")
-            } else { tr!("Server offline") }))
+            .label(format!("{name}, {action}"))
             .child(agent_logo_color(agent, 21., t.ink))
-            .child(label(name, MEDIUM, t.ink).grow(1.));
+            .child(col().grow(1.).min_w(0.).gap(1.)
+                .child(label(name, MEDIUM, t.ink).truncate())
+                .child(label(action, ty::XS, color).truncate()));
         if available {
             button = button.child(
                 icon(glyph, 15., color)
@@ -492,15 +548,20 @@ fn agents(s: &App, o: &Onboarding, t: &Theme, compact: bool) -> El {
             button.disabled(true).opacity(if available { 1. } else { 0.65 })
         }
     };
-    let mut grid = col().items_center().gap(8.)
-        .child(crate::settings::transport_picker(t, "welcome/transport", s.prefs.agent_transport));
-    let choices = [
-        Agent::ClaudeCode, Agent::Codex, Agent::GrokBuild, Agent::VsCode, Agent::OpenCode, Agent::Antigravity, Agent::Pi, Agent::PrimeAgent,
-    ];
-    for pair in choices.chunks(2) {
-        grid = grid.child(row().gap(8.).children(pair.iter().map(|agent| slot(*agent))));
+    let mut grid = col().items_center().gap(8.);
+    for pair in o.choices().chunks(2) {
+        grid = grid.child(row().gap(8.).children(pair.iter().copied().map(slot)));
     }
-    grid = if let Some(Endpoint::Http(endpoint)) = &o.endpoint {
+    let advanced = if o.advanced { tr!("Hide advanced options") } else { tr!("Advanced options") };
+    grid = grid.child(row().key("welcome/advanced").role("button").label(advanced).focusable(true)
+        .items_center().h(28.).px(10.).radius(7.).hover(t.hover).felt()
+        .child(label(advanced, MEDIUM, t.muted_fg)).on_press(App::welcome_advanced));
+    if o.advanced {
+        grid = grid.child(crate::settings::transport_picker(t, "welcome/transport", transport));
+    }
+    grid = if !o.advanced {
+        grid.children((!available).then(|| label(tr!("You can connect later in Settings."), ty::SM, t.muted_fg)))
+    } else if let Some(Endpoint::Http(endpoint)) = &o.endpoint {
         let endpoint = endpoint.clone();
         grid.child(
             row()
@@ -530,13 +591,16 @@ fn agents(s: &App, o: &Onboarding, t: &Theme, compact: bool) -> El {
     } else if matches!(o.endpoint, Some(Endpoint::Stdio { .. })) {
         grid.child(label(tr!("Each agent starts compound-design-mcp --stdio on demand. No background server is needed."), ty::SM, t.muted_fg)
             .w(432.).wrap().align(rune::Align::Center))
-    } else if s.prefs.agent_transport == crate::settings::AgentTransport::Stdio {
+    } else if transport == AgentTransport::Stdio {
         grid.child(label(s.stdio_unavailable(), ty::SM, t.destructive)
             .w(432.).wrap().align(rune::Align::Center))
     } else {
         grid.child(label(tr!("MCP is offline. You can connect later in Settings."), MEDIUM, t.muted_fg).mt(4.))
     };
-    if let Some(message) = &o.message {
+    if let Some(error) = &o.setup_error {
+        let text = if o.advanced { crate::i18n::message(error) } else { tr!("Check configuration").to_owned() };
+        grid = grid.child(label(text, ty::SM, t.destructive).w(432.).wrap().align(rune::Align::Center));
+    } else if let Some(message) = &o.message {
         grid = grid.child(label(crate::i18n::message(message), ty::SM, t.ink).w(432.).wrap().align(rune::Align::Center));
     }
     grid
@@ -617,8 +681,8 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
             .child(enter(
                 heading(
                     &t,
-                    tr!("Connect your agents"),
-                    tr!("Choose an app to add Compound Design to its local MCP configuration. This step is optional."),
+                    tr!("Connect your AI"),
+                    tr!("Choose an app to let it edit your designs. You can also continue without AI."),
                     compact,
                     max_w.min(470.),
                 ),
@@ -703,8 +767,84 @@ mod tests {
     }
 
     #[test]
+    fn detected_profiles_come_first_and_keep_their_own_actions() {
+        let mut welcome = Onboarding::new(None);
+        welcome.detected = Agent::ALL.map(|a| matches!(a, Agent::Codex | Agent::Pi));
+        welcome.configs = Agent::ALL.map(|a| match a {
+            Agent::Pi => Configuration::Current,
+            Agent::ClaudeCode => Configuration::Invalid,
+            _ => Configuration::Missing,
+        });
+        let choices = welcome.choices();
+        assert_eq!(choices[0], (Agent::Codex, Configuration::Missing, true));
+        assert_eq!(choices[1], (Agent::Pi, Configuration::Current, true));
+        assert_eq!(choices[2], (Agent::ClaudeCode, Configuration::Invalid, false));
+        assert_eq!(choices.len(), Agent::ALL.len() - 1);
+        assert_eq!(choices.iter().filter(|(a, _, _)| matches!(a, Agent::VsCode | Agent::GithubCopilot)).count(), 1);
+    }
+
+    #[test]
+    fn welcome_shows_the_selected_agent_action_without_transport_details() {
+        let mut rt = welcome((960., 620.), Page::Agents);
+        rt.update(|app, _| {
+            let o = app.onboarding.as_mut().expect("welcome");
+            o.detected = Agent::ALL.map(|a| a == Agent::Codex);
+            o.endpoint = Some(Endpoint::Http("http://127.0.0.1:4200/mcp".into()));
+        });
+        rt.frame(0.1);
+        assert_eq!(rt.find_all_by_role("button", "Codex, Detected · Connect").len(), 1);
+        assert_eq!(rt.find_all_by_role("button", "Claude Code, Connect").len(), 1);
+        assert!(rt.find("welcome/copy").is_none());
+        assert!(rt.find("welcome/transport/http").is_none());
+        assert!(rt.find("welcome/agent/vscode").is_some());
+        assert!(rt.find("welcome/agent/github-copilot").is_none());
+        rt.click("welcome/start");
+        assert!(rt.state.prefs.onboarded);
+        assert_eq!(rt.state.prefs.agent_transport, AgentTransport::Http);
+    }
+
+    #[test]
+    fn inspecting_advanced_options_keeps_the_local_recommendation_and_hides_errors_again() {
+        let mut rt = welcome((960., 620.), Page::Agents);
+        let suggested = Endpoint::Stdio { command: "/opt/compound-design-mcp".into(), database: "/tmp/library.db".into() };
+        rt.update(|app, _| {
+            let o = app.onboarding.as_mut().expect("welcome");
+            o.endpoint = Some(suggested.clone());
+            o.setup_error = Some("MCP error in private config".into());
+        });
+        rt.frame(0.1);
+        let has_details = |rt: &rune::Runtime<App>| {
+            rt.elements().iter().any(|e| e.text.as_deref() == Some("MCP error in private config"))
+        };
+        assert!(!has_details(&rt));
+        rt.click("welcome/advanced");
+        assert!(has_details(&rt));
+        assert!(rt.find("welcome/transport/stdio").is_some());
+        rt.click("welcome/advanced");
+        assert!(!rt.state.onboarding.as_ref().expect("welcome").advanced);
+        // Rune also reports outgoing elements until their exit animation finishes.
+        assert!(rt.elements().iter().all(|e| e.text.as_deref() != Some("MCP error in private config")
+            || (e.exiting && e.inert)));
+        rt.settle_all();
+        rt.frame(1.);
+        assert!(!has_details(&rt));
+        let o = rt.state.onboarding.as_ref().expect("welcome");
+        assert_eq!(o.endpoint.as_ref(), Some(&suggested));
+        assert_eq!(o.transport(rt.state.prefs.agent_transport), AgentTransport::Stdio);
+        assert_eq!(rt.state.prefs.agent_transport, AgentTransport::Http);
+        rt.click("welcome/advanced");
+        rt.click("welcome/transport/http");
+        let o = rt.state.onboarding.as_ref().expect("welcome");
+        assert_eq!(o.endpoint, None, "HTTP was explicitly selected without a listener");
+        assert_eq!(o.transport(rt.state.prefs.agent_transport), AgentTransport::Http);
+        assert!(o.setup_error.is_none());
+    }
+
+    #[test]
     fn welcome_and_settings_share_the_agent_transport() {
         let mut rt = welcome((960., 620.), Page::Agents);
+        assert!(rt.find("welcome/transport/stdio").is_none());
+        rt.click("welcome/advanced");
         rt.click("welcome/transport/stdio");
         assert_eq!(rt.state.prefs.agent_transport, crate::settings::AgentTransport::Stdio);
         assert!(rt.find("welcome/copy").is_none());
@@ -713,6 +853,9 @@ mod tests {
         rt.click("welcome/transport/http");
         assert_eq!(rt.state.prefs.agent_transport, crate::settings::AgentTransport::Http);
         assert!(rt.state.onboarding.as_ref().expect("welcome").endpoint.is_none());
+        rt.click("welcome/advanced");
+        assert!(rt.find("welcome/transport/http").is_none());
+        assert!(rt.find("welcome/agent/codex").is_some());
     }
 
     #[test]

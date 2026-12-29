@@ -25,6 +25,22 @@ fn every_language_translates_every_message() {
 }
 
 #[test]
+fn first_launch_uses_portuguese_and_respects_saved_language() {
+    assert_eq!(Language::initial("pt-BR"), Language::PortugueseBrazil);
+    assert_eq!(Language::initial("pt_PT"), Language::PortugueseBrazil);
+    assert_eq!(Language::initial("en-US"), Language::English);
+    assert_eq!(Language::initial(""), Language::English);
+    let dir = tempfile::tempdir().expect("preferences");
+    let file = dir.path().join("settings.json");
+    std::fs::write(&file, r#"{"language":"pt-BR"}"#).expect("save choice");
+    let prefs = crate::settings::Prefs::load_at(&file);
+    assert_eq!(prefs.language, Language::PortugueseBrazil);
+    prefs.language.apply();
+    assert_eq!(tr!("Start with an example"), "Comece com um exemplo");
+    assert_eq!(tr!("Create an editable copy of {{0}}", "Teste"), "Criar uma cópia editável de Teste");
+}
+
+#[test]
 fn a_language_changes_messages_and_their_arguments() {
     assert_eq!(tr!("Close"), "Close");
     Language::Korean.apply();

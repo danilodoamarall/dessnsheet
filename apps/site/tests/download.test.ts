@@ -1,53 +1,49 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { getRelease, REPO } from '../src/download.ts'
+import { checksums, detectPlatform, downloads, platforms, releasePage, sourceTree, sourceZip, WEB_CAPTURE } from '../src/download.ts'
+import { messages } from '../src/messages.ts'
+import { ptBR } from '../src/pt-BR.ts'
 
-const windows = 'Compound-Design-windows-x64.zip'
-const linux = 'Compound-Design-linux-x64.tar.gz'
+const repo = 'https://github.com/danilodoamarall/dessnsheet'
+const base = `${repo}/releases/download/piloto-2.0.0-2`
 
-test('resolves only Compound Design release assets and reports missing macOS builds', async () => {
-  const original = globalThis.fetch
-  globalThis.fetch = async input => {
-    assert.equal(input, 'https://api.github.com/repos/danilodoamarall/dessnsheet/releases/latest')
-    return Response.json({ tag_name: 'v1.0.2', assets: [windows, linux, 'Sheet.dmg'].map(name => ({ name })) })
+test('pins verified desktop downloads to the pilot even when stable is 1.x or the API is offline', () => {
+  assert.deepEqual(platforms, ['Windows', 'Linux', 'macOS'])
+  assert.equal(downloads.Windows.url, `${base}/Compound-Design-2.0.0-piloto.2-windows-x64-Setup.exe`)
+  assert.equal(downloads.Windows.portableUrl, `${base}/Compound-Design-2.0.0-piloto.2-windows-x64.zip`)
+  assert.equal(downloads.Linux.url, `${base}/Compound-Design-2.0.0-linux-x64.tar.gz`)
+  assert.equal(downloads.macOS, null)
+  assert.equal(downloads.Windows.format, 'EXE')
+  assert.equal(downloads.Linux.format, 'TAR.GZ')
+})
+
+test('the extension, checksums, release notes and code use the same revision', () => {
+  assert.equal(WEB_CAPTURE, `${base}/Compound-Design-Captura-Chrome-1.3.1.zip`)
+  assert.equal(checksums, `${base}/SHA256SUMS.txt`)
+  assert.equal(sourceZip, `${base}/Compound-Design-2.0.0-codigo-fonte.zip`)
+  assert.equal(releasePage, `${repo}/releases/tag/piloto-2.0.0-2`)
+  assert.equal(sourceTree, `${repo}/tree/piloto-2.0.0-2`)
+})
+
+test('selects a desktop platform while avoiding Linux on Android and macOS on iPads', () => {
+  assert.equal(detectPlatform('Windows NT 10.0', 0), 'Windows')
+  assert.equal(detectPlatform('X11; Linux x86_64', 0), 'Linux')
+  assert.equal(detectPlatform('Macintosh; Intel Mac OS X', 0), 'macOS')
+  assert.equal(detectPlatform('Macintosh; Intel Mac OS X', 5), null)
+  for (const ua of ['Linux; Android 15', 'X11; CrOS', 'iPhone', 'iPad', 'unknown']) {
+    assert.equal(detectPlatform(ua, 0), null)
   }
-  try {
-    const release = await getRelease()
-    assert.equal(REPO, 'https://github.com/danilodoamarall/dessnsheet')
-    assert.equal(release.latest, true)
-    assert.equal(release.file('Windows', 'arm64'), windows)
-    assert.equal(release.file('Linux', 'arm64'), linux)
-    assert.equal(release.file('macOS', 'arm64'), undefined)
-    assert.equal(release.file('macOS', 'x64'), undefined)
-  } finally { globalThis.fetch = original }
 })
 
-test('recognizes future macOS builds independently by architecture', async () => {
-  const original = globalThis.fetch
-  globalThis.fetch = async () => Response.json({ tag_name: 'v1.0.3', assets: [{ name: 'Compound-Design-macos-arm64.dmg' }] })
-  try {
-    const release = await getRelease()
-    assert.equal(release.version, 'v1.0.3')
-    assert.equal(release.file('macOS', 'arm64'), 'Compound-Design-macos-arm64.dmg')
-    assert.equal(release.file('macOS', 'x64'), undefined)
-    assert.equal(release.file('Windows', 'arm64'), undefined)
-  } finally { globalThis.fetch = original }
-})
-
-test('keeps verified downloads available on rate limits, network errors and malformed data', async () => {
-  const original = globalThis.fetch
-  try {
-    for (const respond of [
-      async () => new Response('', { status: 403 }),
-      async () => { throw new Error('offline') },
-      async () => Response.json({ tag_name: 'v9.0.0', assets: [null] }),
-    ]) {
-      globalThis.fetch = respond
-      const release = await getRelease()
-      assert.equal(release.latest, false)
-      assert.equal(release.version, 'v1.0.2')
-      assert.equal(release.file('Windows', 'arm64'), windows)
-      assert.equal(release.file('macOS', 'arm64'), undefined)
+test('all languages include every interpolation and markup tag', () => {
+  const tokens = (value: string) => (value.match(/<\/?\w+>|\{\d+\}/g) ?? []).sort()
+  for (const [key, translations] of Object.entries(messages)) {
+    assert.ok(ptBR[key]?.trim(), key)
+    // Korean, Japanese and Chinese put this connector in the first part of the headline.
+    if (key === ' with your#hero') assert.deepEqual(translations, ['', '', ''])
+    else for (const translation of translations) assert.ok(translation.trim(), key)
+    for (const translation of [ptBR[key], ...translations]) {
+      assert.deepEqual(tokens(translation), tokens(key), key)
     }
-  } finally { globalThis.fetch = original }
+  }
 })

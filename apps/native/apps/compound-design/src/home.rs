@@ -2,6 +2,8 @@
 //! and always requires confirmation.
 
 mod header;
+#[cfg(not(target_arch = "wasm32"))]
+mod examples;
 mod previews;
 
 pub(crate) use previews::{Finished as Kept, first_screen_within};
@@ -617,6 +619,10 @@ pub fn view(s: &App, home: &Home, cx: &mut Cx<App>) -> El {
         main = main.child(row().w_full().mb(16.0).px(12.0).py(8.0).radius(10.0).continuous_corners().fill(ink.alpha(0.1))
             .child(label(crate::i18n::message(err), ty::SM, ink).wrap().grow(1.0).min_w(0.0)));
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if !empty && s.db.is_ok() {
+        main = main.child(examples::shelf(t, width, false).mb(GAP));
+    }
     main = main.child(if empty {
         #[cfg(target_arch = "wasm32")]
         let unavailable = crate::web::unavailable(t, s);
@@ -626,6 +632,10 @@ pub fn view(s: &App, home: &Home, cx: &mut Cx<App>) -> El {
     } else {
         library(t, s, home, width)
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    if empty && s.db.is_ok() {
+        main = main.child(examples::shelf(t, width.min(960.), true).mt(if compact { 16. } else { 28. }));
+    }
 
     let content = col().grow(1.0).min_w(0.0).min_h(0.0);
     #[cfg(not(target_os = "macos"))]

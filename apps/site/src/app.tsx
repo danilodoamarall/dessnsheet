@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Agents } from './agents'
 import { Christmas } from './christmas'
-import { detectPlatform, REPO } from './download'
+import { detectPlatform, sourceTree } from './download'
 import { Credits } from './credits'
 import { DownloadDialog } from './download-dialog'
 import { Handoff } from './handoff'
@@ -86,7 +86,7 @@ function GitHub() {
     return () => controller.abort()
   }, [])
   return (
-    <a className="github" href={REPO} aria-label={count ? t('GitHub {0} stars, Compound Design source code', count) : t('Compound Design on GitHub')}>
+    <a className="github" href={sourceTree} aria-label={count ? t('GitHub {0} stars, Compound Design source code', count) : t('Compound Design on GitHub')}>
       <GitHubMark />
       {count ? (
         <span className="star-count">
@@ -179,7 +179,7 @@ function Header({ onDownload }: { onDownload: () => void }) {
 function DownloadButton({ onClick }: { onClick: () => void }) {
   return (
     <button className="button primary" aria-haspopup="dialog" onClick={onClick}>
-      {platform ? <PlatformMark target={platform} /> : <DownloadIcon />}
+      {platform && platform !== 'macOS' ? <PlatformMark target={platform} /> : <DownloadIcon />}
       {platform && platform !== 'macOS' ? t('Download for {0}', platform) : t('Download Compound Design')}
     </button>
   )
@@ -195,7 +195,7 @@ function Closing({ onDownload }: { onDownload: () => void }) {
       <p className="intro">{t('Free and open source. No account needed.')}</p>
       <DownloadButton onClick={onDownload} />
       <div id="platforms">
-        <button onClick={onDownload} aria-haspopup="dialog">{t('macOS, Windows & Linux')} <Icon name="next" /></button>
+        <button onClick={onDownload} aria-haspopup="dialog">{t('Available platforms')} <Icon name="next" /></button>
       </div>
     </section>
   )
@@ -203,9 +203,16 @@ function Closing({ onDownload }: { onDownload: () => void }) {
 
 export function App() {
   useLanguage()
-  const [downloading, setDownloading] = useState(false)
+  const [downloading, setDownloading] = useState(() => /^\/(baixar|download)\/?$/.test(location.pathname))
   const [agent, setAgent] = useState<Agent>('Claude Code')
   const open = () => setDownloading(true)
+  const close = () => {
+    setDownloading(false)
+    if (/^\/(baixar|download)\/?$/.test(location.pathname)) {
+      history.replaceState(null, '', `/${location.search}${location.hash}`)
+      document.querySelector<HTMLButtonElement>('.hero button[aria-haspopup="dialog"]')?.focus({ preventScroll: true })
+    }
+  }
 
   useEffect(() => {
     function redirectGuide() {
@@ -237,7 +244,7 @@ export function App() {
         <Credits />
         <Closing onDownload={open} />
       </main>
-      {downloading && <DownloadDialog initial={platform ?? 'Windows'} onClose={() => setDownloading(false)} />}
+      {downloading && <DownloadDialog initial={platform ?? 'Windows'} onClose={close} />}
     </>
   )
 }

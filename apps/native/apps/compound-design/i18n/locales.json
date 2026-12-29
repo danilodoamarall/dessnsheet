@@ -9,6 +9,11 @@
       "label": "English"
     },
     {
+      "id": "pt-BR",
+      "tag": "pt-BR",
+      "label": "Português (Brasil)"
+    },
+    {
       "id": "ko",
       "tag": "ko",
       "label": "한국어"

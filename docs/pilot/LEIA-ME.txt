@@ -1,24 +1,32 @@
-COMPOUND DESIGN 2.0.0    |    Piloto para Windows x64
+COMPOUND DESIGN 2.0.0    |    Piloto 2 para Windows x64
 
 1   Abrir pela primeira vez
 
-Escolha “Extrair tudo” no ZIP. Mova a pasta inteira para um lugar permanente
-e abra “Compound Design.exe”. Mantenha “compound-design-mcp.exe” ao lado
-dele. Você pode fixar o aplicativo na barra de tarefas.
+Se você usou o instalador, abra “Compound Design 2.0 (Piloto)” no menu Iniciar.
+Para a versão portátil, extraia o ZIP inteiro em uma pasta permanente e abra
+“Compound Design.exe”. Mantenha “compound-design-mcp.exe” ao lado dele.
 
-O editor desktop funciona sem conta, Node.js, Rust ou terminal. Use Design
-para editar as camadas e Live para testar a tela. Os arquivos ficam neste
-computador. Para começar sem IA, crie um design em branco, use “Import HTML…”
-e selecione Painel.html nesta pasta. Clique no título ou em uma barra do gráfico
-para editar a camada. O exemplo usa dados fictícios.
+Na primeira abertura, clique em Começar, escolha o tema e clique em Continuar.
+A conexão com IA é opcional. Clique em Ir para o Início para explorar o editor.
+Se já usou o piloto neste computador, suas preferências continuam salvas.
+
+Em “Comece com um exemplo”, escolha Painel de vendas, Carteira digital, Página
+de produto ou Gestão de equipe. Cada clique cria uma cópia editável com dados
+fictícios. Experimente mudar um título e exportar um PNG. Use Design para
+editar e Live para visualizar. Os modelos não estão conectados a serviços reais.
+Você também pode importar Painel.html, incluído na pasta do aplicativo.
 
 2   Pedir uma tela na IDE
 
-No Compound Design, abra Settings → Agents. Escolha Stdio e clique em
-Set up ao lado da IDE que você usa. Para uma conexão já existente, use
-Use stdio. Confira o caminho do programa e reinicie o agente da IDE.
+Em “Conecte sua IA”, clique no aplicativo que usa, por exemplo, Codex.
+Os detectados aparecem primeiro. O Compound Design só grava a configuração
+do agente escolhido. Reinicie o agente após a configuração. Se já tiver
+concluído as boas-vindas, abra Configurações → Agentes (Settings → Agents),
+escolha Stdio e clique em Configurar ou Usar stdio ao lado do agente.
 
-Cole PROMPT-IDE.txt na conversa. A IDE precisa oferecer um agente com MCP.
+Experimente pedir “Crie uma tela de entregas editável no Compound Design
+com dados fictícios”. Há um pedido mais completo em PROMPT-IDE.txt.
+A IDE precisa oferecer um agente com MCP.
 O piloto não inclui créditos de IA. O provedor da IDE pode processar o que
 você enviar ao agente. Conecte somente agentes nos quais confia.
 
@@ -51,8 +59,12 @@ inteira para um local seguro, incluindo banco de dados e imagens. Projetos
 vinculados a repositórios também precisam de uma cópia dos arquivos do projeto.
 A biblioteca antiga do Sheet não é importada automaticamente.
 
+Para desinstalar, abra Aplicativos instalados no Windows e selecione
+“Compound Design 2.0 (Piloto)”. A biblioteca e as configurações das IDEs
+são preservadas. Se não for reinstalar, remova a conexão na sua IDE.
+
 Este é um piloto sem assinatura de editor reconhecida pelo Windows. Verifique
-a origem e compare o SHA-256 do ZIP com o fornecido pelo responsável. Se houver
+a origem e compare o SHA-256 do instalador ou do ZIP com o publicado. Se houver
 bloqueio no computador de trabalho, peça uma avaliação à TI. Mantenha as
 proteções do sistema ativas.
 

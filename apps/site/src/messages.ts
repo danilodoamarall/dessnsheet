@@ -2,7 +2,25 @@
  * `{0}` is filled in by the caller, `<name>` tags become elements, and a `#` suffix tells apart
  * English texts that need more than one translation. */
 export const messages = {
-  'For v1.0.2, use Settings → Agents. These commands require the independent build.': ['v1.0.2는 설정 → 에이전트를 사용하세요. 이 명령은 독립 버전용입니다.', 'v1.0.2 では設定 → エージェントを使用してください。これらのコマンドは独立版用です。', 'v1.0.2 请使用设置 → 智能体。这些命令需要独立版本。'],
+  'Pilot 2': ['2차 시험판', '第2試用版', '第 2 试用版'],
+  'Run the installer and open Compound Design. Choose your AI agent in the welcome screen, then restart the agent.': ['설치 프로그램을 실행하고 Compound Design을 여세요. 시작 화면에서 AI 에이전트를 선택한 뒤 에이전트를 다시 시작하세요.', 'インストーラーを実行して Compound Design を開きます。ようこそ画面で AI エージェントを選択し、エージェントを再起動してください。', '运行安装程序并打开 Compound Design。在欢迎界面选择 AI 智能体，然后重启智能体。'],
+  'To start without AI, pick one of four editable examples on Home.': ['AI 없이 시작하려면 홈에서 편집 가능한 예제 4개 중 하나를 선택하세요.', 'AI を使わずに始めるには、ホームで編集可能な 4 つのサンプルから 1 つ選びます。', '如需在不使用 AI 的情况下开始，请在主页选择四个可编辑示例之一。'],
+  'Windows may warn you because this pilot is unsigned. If blocked, contact your IT team.': ['서명되지 않은 시험판이라 Windows에 경고가 표시될 수 있습니다. 차단되면 IT 팀에 문의하세요.', 'この試用版は署名されていないため、Windows が警告を表示する場合があります。ブロックされた場合は IT 担当者にご相談ください。', '此试用版未经数字签名，Windows 可能会显示警告。如被阻止，请联系 IT 团队。'],
+  'Download installer (.exe)': ['설치 프로그램 다운로드 (.exe)', 'インストーラーをダウンロード (.exe)', '下载安装程序 (.exe)'],
+  'Download portable ZIP': ['포터블 ZIP 다운로드', 'ポータブル版 ZIP をダウンロード', '下载便携版 ZIP'],
+  'In the Windows welcome screen, choose a trusted agent and restart it. You can also connect later in Settings → Agents.': ['Windows 앱의 시작 화면에서 신뢰하는 에이전트를 선택하고 다시 시작하세요. 나중에 설정 → 에이전트에서도 연결할 수 있습니다.', 'Windows 版のようこそ画面で信頼できるエージェントを選び、再起動してください。後で「設定」→「エージェント」からも接続できます。', '在 Windows 应用的欢迎界面选择可信的智能体并重启它。也可以稍后在“设置 → 智能体”中连接。'],
+  'In Compound Design, create a new editable sales dashboard with a weekly chart and a table of orders. Use sample data and keep my other designs unchanged.': ['Compound Design에서 주간 차트와 주문 표가 있는 편집 가능한 판매 대시보드를 새로 만들어 주세요. 예시 데이터를 사용하고 다른 디자인은 그대로 두세요.', 'Compound Design で、週次グラフと注文一覧表を含む編集可能な売上ダッシュボードを新規作成してください。サンプルデータを使い、他のデザインは変更しないでください。', '请在 Compound Design 中新建一个可编辑的销售看板，包含每周图表和订单表格。使用示例数据，并保留其他设计不变。'],
+  'Copy prompt': ['프롬프트 복사', 'プロンプトをコピー', '复制提示词'],
+  'Paste this prompt into a new chat in {0}.': ['{0}의 새 채팅에 이 프롬프트를 붙여넣으세요.', '{0} の新しいチャットにこのプロンプトを貼り付けます。', '将此提示词粘贴到 {0} 的新对话中。'],
+  'Advanced setup via HTTP': ['HTTP 고급 설정', 'HTTP の詳細設定', 'HTTP 高级设置'],
+  'Yes. On Windows, choose a sales dashboard, mobile wallet, product page or team management screen on <b>Home</b>. Each click opens a new editable copy. You can also start with a blank design.': ['네. Windows에서는 <b>홈</b>에서 판매 대시보드, 모바일 지갑, 제품 페이지 또는 팀 관리 화면을 선택하세요. 클릭할 때마다 편집 가능한 새 사본이 열립니다. 빈 디자인으로 시작할 수도 있습니다.', 'はい。Windows 版では、<b>ホーム</b>で売上ダッシュボード、モバイルウォレット、商品ページ、チーム管理画面から選べます。クリックするたびに編集可能な新しいコピーが開きます。白紙から始めることもできます。', '可以。在 Windows 版的<b>主页</b>中选择销售看板、移动钱包、产品页或团队管理界面。每次点击都会打开新的可编辑副本。你也可以创建空白设计。'],
+  'Yes. The Windows welcome screen lists detected agents first. Choose the one you trust, then restart it. To connect another one later, go to <b>Settings → Agents</b>.': ['네. Windows 앱의 시작 화면에는 감지된 에이전트가 먼저 표시됩니다. 신뢰하는 에이전트를 선택한 후 다시 시작하세요. 나중에 다른 에이전트를 연결하려면 <b>설정 → 에이전트</b>로 이동하세요.', 'はい。Windows 版のようこそ画面には、検出されたエージェントが先に表示されます。信頼できるものを選び、再起動します。後から追加するには、<b>設定 → エージェント</b>を開いてください。', '可以。Windows 版的欢迎界面会优先列出检测到的智能体。选择可信的智能体并重启它。稍后可在<b>设置 → 智能体</b>中连接其他智能体。'],
+  'For Windows x64, run the <latest>pilot installer</latest> or extract the entire portable ZIP and open Compound Design.exe. The Linux x64 preview is experimental. You can also <source>browse the source code</source>.': ['Windows x64에서는 <latest>시험판 설치 프로그램</latest>을 실행하거나 포터블 ZIP 전체를 압축 해제하고 Compound Design.exe를 여세요. Linux x64 미리 보기는 실험판입니다. <source>소스 코드</source>도 볼 수 있습니다.', 'Windows x64 では、<latest>試用版のインストーラー</latest>を実行するか、ポータブル版 ZIP をすべて展開して Compound Design.exe を開きます。Linux x64 版は実験的プレビューです。<source>ソースコード</source>も確認できます。', '在 Windows x64 上运行<latest>试用版安装程序</latest>，或完整解压便携版 ZIP 后打开 Compound Design.exe。Linux x64 为实验性预览版。你也可以<source>查看源代码</source>。'],
+  'Experimental preview': ['실험용 미리 보기', '実験的プレビュー', '实验性预览版'],
+  'Earlier build for local editing and export. Browser pairing and public sharing are unavailable.': ['로컬 편집 및 내보내기용 이전 버전입니다. 브라우저 페어링과 공개 공유는 지원하지 않습니다.', 'ローカルでの編集と書き出し向けの旧ビルドです。ブラウザーのペアリングと一般公開は利用できません。', '此早期版本可在本地编辑和导出。不支持浏览器配对或公开分享。'],
+  'Release notes': ['릴리스 노트', 'リリースノート', '发行说明'],
+  'Source code': ['소스 코드', 'ソースコード', '源代码'],
+  'Available platforms': ['사용 가능한 플랫폼', '対応プラットフォーム', '可用平台'],
   'Agent skill': ['에이전트 스킬', 'エージェントスキル', '智能体技能'],
   // Page
   'Compound Design | Open-source UI design with your coding agent': ['Compound Design | 코딩 에이전트와 함께하는 오픈소스 UI 디자인', 'Compound Design | コーディングエージェントと作るオープンソースのUIデザイン', 'Compound Design | 与编程智能体一起做开源 UI 设计'],
@@ -30,7 +48,6 @@ export const messages = {
   'Download Compound Design': ['Compound Design 다운로드', 'Compound Designをダウンロード', '下载 Compound Design'],
   'Start with a blank canvas.': ['빈 캔버스로 시작하세요.', '空のキャンバスから始めましょう。', '从空白画布开始。'],
   'Free and open source. No account needed.': ['무료 오픈소스입니다. 계정이 필요 없습니다.', '無料のオープンソース。アカウントは不要です。', '免费开源，无需账户。'],
-  'macOS, Windows & Linux': ['macOS, Windows, Linux', 'macOS、Windows、Linux', 'macOS、Windows 和 Linux'],
   'Pause snowfall': ['눈 멈추기', '雪を止める', '暂停下雪'],
   'Resume snowfall': ['눈 다시 내리기', '雪を再開', '继续下雪'],
 
@@ -145,7 +162,6 @@ export const messages = {
 
   // Agents
   'Connect your agent.': ['에이전트를 연결하세요.', 'エージェントを接続。', '连接你的智能体。'],
-  'These commands use HTTP. For on-demand access, choose Stdio in Compound Design’s Settings → Agents. Click “Set up” or “Use stdio” next to your agent, then restart it.': ['이 명령은 HTTP를 사용합니다. 필요할 때만 연결하려면 Compound Design의 설정 → 에이전트에서 Stdio를 선택하세요. 에이전트 옆의 ‘설정’ 또는 ‘stdio 사용’을 클릭한 다음 에이전트를 다시 시작하세요.', 'このコマンドは HTTP を使います。必要なときだけ接続するには、Compound Design の設定 → エージェントで Stdio を選びます。エージェントの横の「設定する」または「stdio を使用」をクリックし、エージェントを再起動します。', '这些命令使用 HTTP。要按需连接，请在 Compound Design 的设置 → 智能体中选择 Stdio。点击智能体旁的“设置”或“使用 stdio”，然后重启智能体。'],
   'Supported agents': ['지원되는 에이전트', '対応エージェント', '支持的智能体'],
   'Choose agent': ['에이전트 선택', 'エージェントを選択', '选择智能体'],
   'Copy command': ['명령어 복사', 'コマンドをコピー', '复制命令'],
@@ -212,11 +228,9 @@ export const messages = {
   'Is Compound Design free?': ['Compound Design은 무료인가요?', 'Compound Designは無料ですか？', 'Compound Design 免费吗？'],
   'Yes. Compound Design is open source under the <license>MIT license</license>. You don’t need an account or a subscription. If you connect a paid agent, its usual charges still apply.': ['네. Compound Design은 <license>MIT 라이선스</license>로 공개된 오픈소스입니다. 계정도 구독도 필요 없습니다. 유료 에이전트를 연결하면 해당 에이전트의 일반 요금은 그대로 적용됩니다.', 'はい。Compound Designは<license>MITライセンス</license>のオープンソースです。アカウントもサブスクリプションも必要ありません。有料のエージェントを接続した場合は、通常の料金がかかります。', '是的。Compound Design 依据 <license>MIT 许可证</license>开源，无需账户或订阅。如果连接付费智能体，仍会产生其正常费用。'],
   'Can I design without an AI agent?': ['AI 에이전트 없이도 디자인할 수 있나요?', 'AIエージェントなしでもデザインできますか？', '没有 AI 智能体也能设计吗？'],
-  'Yes. Draw frames, arrange layers with flexbox or grid, and edit the CSS yourself. You can build and test a prototype without connecting an agent.': ['네. 프레임을 그리고, flexbox나 grid로 레이어를 배치하고, CSS를 직접 편집할 수 있습니다. 에이전트를 연결하지 않아도 프로토타입을 만들고 테스트할 수 있습니다.', 'はい。フレームを描き、flexboxやgridでレイヤーを並べ、CSSを自分で編集できます。エージェントを接続しなくても、プロトタイプの作成とテストができます。', '可以。你可以绘制画框，用 flexbox 或 grid 排列图层，并自行编辑 CSS。无需连接智能体，也能构建和测试原型。'],
   'Where are my designs saved?': ['디자인은 어디에 저장되나요?', 'デザインはどこに保存されますか？', '我的设计保存在哪里？'],
   'On your computer. Compound Design stores your designs in a SQLite database and keeps your assets in a folder next to it. Back them up together. If you use an agent, its provider’s data policies apply to what you share with it.': ['사용자의 컴퓨터에 저장됩니다. Compound Design은 디자인을 SQLite 데이터베이스에, 에셋을 그 옆 폴더에 보관합니다. 둘을 함께 백업하세요. 에이전트를 사용하면 공유한 내용에 해당 제공업체의 데이터 정책이 적용됩니다.', 'お使いのコンピュータに保存されます。デザインはSQLiteデータベースに、アセットはその隣のフォルダに保存されます。まとめてバックアップしてください。エージェントを使う場合、共有した内容には提供元のデータポリシーが適用されます。', '保存在你的电脑上。Compound Design 将设计存储在 SQLite 数据库中，资源则放在旁边的文件夹里，请一并备份。如果使用智能体，你与其共享的内容适用其提供商的数据政策。'],
   'Can I connect an agent without a terminal?': ['터미널 없이 에이전트를 연결할 수 있나요?', 'ターミナルを使わずにエージェントを接続できますか？', '不用终端也能连接智能体吗？'],
-  'In <b>Settings → Agents</b>, choose <b>HTTP endpoint</b> or <b>Stdio</b>. Next to your agent, click <b>Set up</b>, <b>Use stdio</b>, or <b>Use HTTP</b>, then restart the agent. Stdio works with Compound Design closed and the background server off.': ['<b>설정 → 에이전트</b>에서 <b>HTTP 엔드포인트</b> 또는 <b>Stdio</b>를 선택하세요. 에이전트 옆의 <b>설정</b>, <b>stdio 사용</b> 또는 <b>HTTP 사용</b>을 클릭한 다음 에이전트를 다시 시작하세요. Stdio는 Compound Design를 닫고 백그라운드 서버를 꺼도 작동합니다.', '<b>設定 → エージェント</b>で<b>HTTP エンドポイント</b>または<b>Stdio</b>を選びます。エージェントの横の<b>設定する</b>、<b>stdio を使用</b>、<b>HTTP を使用</b>のいずれかをクリックし、エージェントを再起動します。Stdio は Compound Design を閉じ、バックグラウンドサーバーをオフにしても使えます。', '在<b>设置 → 智能体</b>中选择 <b>HTTP 端点</b>或 <b>Stdio</b>。点击智能体旁的<b>设置</b>、<b>使用 stdio</b> 或<b>使用 HTTP</b>，然后重启智能体。即使关闭 Compound Design 并停用后台服务器，Stdio 也能正常工作。'],
   'Can I undo an agent’s changes?': ['에이전트의 변경을 실행 취소할 수 있나요?', 'エージェントの変更は取り消せますか？', '可以撤销智能体的更改吗？'],
   'Yes. Undo an agent’s edits just as you would your own. Keep designs in your repository and every Git commit is a version you can return to from <b>History</b>.': ['네. 직접 한 편집처럼 에이전트의 편집도 실행 취소할 수 있습니다. 디자인을 저장소에 두면 모든 Git 커밋이 <b>기록</b>에서 되돌아갈 수 있는 버전이 됩니다.', 'はい。自分の編集と同じように取り消せます。デザインをリポジトリに置けば、すべてのGitコミットが<b>履歴</b>から戻れるバージョンになります。', '可以。像撤销自己的编辑一样撤销智能体的编辑。将设计放在仓库中，每次 Git 提交都是可从<b>历史</b>返回的版本。'],
   'Can I use my own React components?': ['내 React 컴포넌트를 사용할 수 있나요?', '自分のReactコンポーネントを使えますか？', '可以使用我自己的 React 组件吗？'],
@@ -224,7 +238,6 @@ export const messages = {
   'Which formats can I export?': ['어떤 형식으로 내보낼 수 있나요?', 'どの形式で書き出せますか？', '可以导出哪些格式？'],
   'Export a page or a selection as HTML, or ask your agent for React (JSX or TSX) or Tailwind. Choose PNG or JPG for a still image, or JSON for the whole document. Your original stays editable in Compound Design.': ['페이지나 선택 항목을 HTML로 내보내거나, 에이전트에게 React(JSX 또는 TSX)나 Tailwind를 요청하세요. 정지 이미지는 PNG나 JPG, 전체 문서는 JSON을 선택하면 됩니다. 원본은 Compound Design에서 계속 편집할 수 있습니다.', 'ページや選択範囲をHTMLで書き出すか、React（JSXまたはTSX）やTailwindをエージェントに頼めます。静止画にはPNGかJPG、ドキュメント全体にはJSONを選んでください。元のデザインはCompound Designで引き続き編集できます。', '将页面或所选内容导出为 HTML，或让智能体生成 React（JSX 或 TSX）或 Tailwind。静态图片可选 PNG 或 JPG，完整文档可选 JSON。原始设计在 Compound Design 中始终可编辑。'],
   'How do I get the editor shown here?': ['여기 보이는 에디터는 어떻게 받나요?', 'ここに表示されているエディタはどう入手できますか？', '如何获取此处展示的编辑器？'],
-  'This site previews the native editor. <source>Run Compound Design from source</source> to try the newest features, or download the <latest>latest release</latest> for your operating system.': ['이 사이트는 네이티브 에디터를 미리 보여 줍니다. 최신 기능을 써 보려면 <source>소스에서 Compound Design을 실행</source>하거나, 운영체제에 맞는 <latest>최신 릴리스</latest>를 다운로드하세요.', 'このサイトではネイティブエディタをプレビューしています。最新機能を試すには<source>ソースからCompound Designを実行</source>するか、お使いのOS向けの<latest>最新リリース</latest>をダウンロードしてください。', '本网站展示的是原生编辑器的预览。<source>从源代码运行 Compound Design</source> 可体验最新功能，也可以下载适合你操作系统的<latest>最新版本</latest>。'],
 
   // Contributors
   'Meet our <mark>contributors.</mark>': ['함께 만드는 <mark>기여자들.</mark>', 'Compound Designを支える<mark>コントリビューター。</mark>', '认识我们的<mark>贡献者。</mark>'],
@@ -232,25 +245,10 @@ export const messages = {
   'Contribute on GitHub': ['GitHub에서 기여하기', 'GitHubで貢献する', '在 GitHub 上参与贡献'],
 
   // Download
-  'Open the disk image and drag Compound Design into Applications.': ['디스크 이미지를 열고 Compound Design을 응용 프로그램으로 드래그하세요.', 'ディスクイメージを開き、Compound Designを「アプリケーション」にドラッグします。', '打开磁盘映像，将 Compound Design 拖到“应用程序”中。'],
-  'Run the installer and follow the prompts. Windows may flag the unsigned installer.': ['설치 프로그램을 실행하고 안내를 따르세요. 서명되지 않은 설치 프로그램이라 Windows에서 경고가 표시될 수 있습니다.', 'インストーラーを実行し、画面の指示に従ってください。署名がないため、Windowsで警告が表示されることがあります。', '运行安装程序并按提示操作。安装程序未签名，Windows 可能会发出警告。'],
-  'Extract the entire ZIP, open the Compound Design folder, then open Compound Design.exe. Windows may flag the unsigned app.': ['ZIP 전체를 풀고 Compound Design 폴더에서 Compound Design.exe를 여세요. Windows에서 서명되지 않은 앱 경고가 표시될 수 있습니다.', 'ZIP をすべて展開し、Compound Design フォルダーの Compound Design.exe を開きます。Windows で未署名のアプリに関する警告が表示される場合があります。', '完整解压 ZIP 并打开 Compound Design 文件夹中的 Compound Design.exe。Windows 可能会提示该应用未签名。'],
-  'Make the AppImage executable in its file properties, then open it to launch Compound Design.': ['파일 속성에서 AppImage를 실행 가능하게 설정한 뒤 열어서 Compound Design을 실행하세요.', 'ファイルのプロパティでAppImageを実行可能にしてから、開いてCompound Designを起動します。', '在文件属性中将 AppImage 设为可执行，然后打开以启动 Compound Design。'],
   'Extract the archive and run Compound Design/{0}. Requires Vulkan and Wayland or X11.': ['압축을 풀고 Compound Design/{0}를 실행하세요. Vulkan과 Wayland 또는 X11이 필요합니다.', 'アーカイブを展開し、Compound Design/{0}を実行します。Vulkanと、WaylandまたはX11が必要です。', '解压归档并运行 Compound Design/{0}。需要 Vulkan 以及 Wayland 或 X11。'],
   'Close': ['닫기', '閉じる', '关闭'],
   'Free and open source. No account required.': ['무료 오픈소스입니다. 계정이 필요 없습니다.', '無料のオープンソース。アカウントは不要です。', '免费开源，无需账户。'],
   'Operating system': ['운영체제', 'オペレーティングシステム', '操作系统'],
-  'Mac chip': ['Mac 칩', 'Macのチップ', 'Mac 芯片'],
-  'Apple silicon': ['Apple Silicon', 'Appleシリコン', 'Apple 芯片'],
-  'Intel': ['Intel', 'Intel', 'Intel'],
-  'Checking the latest release…': ['최신 릴리스 확인 중…', '最新リリースを確認中…', '正在检查最新版本…'],
   'No build is available for this platform in Compound Design {0}.': ['Compound Design {0}에는 이 플랫폼용 빌드가 없습니다.', 'Compound Design {0} にはこの環境向けのビルドがありません。', 'Compound Design {0} 没有适用于此平台的版本。'],
-  'Choose the latest available build for your system on GitHub.': ['GitHub에서 시스템에 맞는 최신 빌드를 선택하세요.', 'GitHubで、お使いのシステム向けの最新ビルドを選んでください。', '请在 GitHub 上选择适合你系统的最新构建。'],
-  'Not sure which Mac you have? Open Apple menu → About This Mac and look for Chip or Processor.': ['어떤 Mac인지 모르겠다면 Apple 메뉴 → 이 Mac에 관하여를 열고 칩 또는 프로세서를 확인하세요.', 'Macの種類が分からない場合は、アップルメニュー → このMacについてを開き、「チップ」または「プロセッサ」を確認してください。', '不确定是哪种 Mac？打开苹果菜单 → 关于本机，查看“芯片”或“处理器”。'],
-  'Checking release…': ['릴리스 확인 중…', 'リリースを確認中…', '正在检查版本…'],
   'Download {0}': ['{0} 다운로드', '{0}をダウンロード', '下载 {0}'],
-  'Find downloads on GitHub': ['GitHub에서 다운로드 찾기', 'GitHubでダウンロードを探す', '在 GitHub 上查找下载'],
-  'GitHub is unavailable. Showing verified downloads for {0}.': ['GitHub에 연결할 수 없어 확인된 {0} 다운로드를 표시합니다.', 'GitHub に接続できないため、確認済みの {0} のダウンロードを表示しています。', 'GitHub 暂时无法访问，现显示已验证的 {0} 版本下载。'],
-  'The native preview may be ahead of the latest release.': ['네이티브 미리보기는 최신 릴리스보다 앞서 있을 수 있습니다.', 'ネイティブ版のプレビューは最新リリースより進んでいる場合があります。', '原生预览可能领先于最新版本。'],
-  'Build from source': ['소스에서 빌드', 'ソースからビルド', '从源代码构建'],
 } as const satisfies Record<string, readonly [ko: string, ja: string, zh: string]>

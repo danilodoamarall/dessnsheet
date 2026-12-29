@@ -42,17 +42,29 @@ npx vercel --prod
 
 ## Desktop releases
 
-`src/download.ts` discovers supported assets from the fork's latest stable release.
-Missing operating systems or architectures are shown as unavailable, with a link
-to the releases page. No upstream builds or Homebrew packages are offered.
+Share [the Portuguese download link](https://compound-design-desktop.vercel.app/baixar)
+to open the platform chooser directly. A saved language takes priority. The home
+page also uses Portuguese for browsers set to Portuguese.
 
-If GitHub's public API is unavailable, the dialog explicitly identifies its fallback
-as the verified v1.0.2 release (Windows and Linux only). Update that snapshot when
-a newer release has been checked. Keep the version pinned to the matching assets.
+`src/download.ts` pins the desktop files, Chrome extension, source archive and
+checksums to [piloto-2.0.0-2](https://github.com/danilodoamarall/dessnsheet/releases/tag/piloto-2.0.0-2).
+The stable channel still serves 1.0.2. The chooser needs no GitHub API request.
+For the next pilot, verify the package hashes after downloading anonymously, then
+update the manifest, sizes, installation guidance and tests together. Keep
+unavailable systems such as macOS without a binary link.
 
-Windows builds are portable ZIPs: extract the entire archive and open
-`Compound Design/Compound Design.exe`. Keep the bundled MCP launcher alongside it.
+For Windows x64 the main action downloads the pilot 2 installer (`.exe`). Open
+the installed app, choose a trusted agent in the welcome screen and restart
+the agent. The website’s Agents section includes a sample prompt. Manual
+HTTP commands are available under advanced setup. To start without AI, open
+one of the four examples on Home. Each click creates an editable copy.
 
-The independent desktop build uses the compound-design MCP server at
-http://127.0.0.1:4200/mcp and the compound-design-guide skill. Users of the
-published v1.0.2 build should use its built-in Settings → Agents instructions.
+The secondary Windows link downloads a portable ZIP. Extract the entire
+archive and open `Compound Design/Compound Design.exe`. Keep the bundled
+launcher next to it. Both Windows options are unsigned. If a work device
+blocks either option, contact IT and leave system protections enabled.
+
+The Linux x64 preview comes from an earlier
+revision and supports local editing and export without browser pairing. See the
+release notes before using it. The desktop app uses the compound-design MCP
+server at http://127.0.0.1:4200/mcp and the compound-design-guide skill.

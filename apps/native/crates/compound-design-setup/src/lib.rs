@@ -119,6 +119,79 @@ impl Agent {
         }
     }
 
+    /// Look for a local profile, including profiles that have never configured a server.
+    /// Never run an executable, inspect credentials or create a configuration during discovery.
+    pub fn detected(self, home: &Path) -> bool {
+        if !home.is_absolute() {
+            return false;
+        }
+        if cfg!(windows) {
+            use std::path::{Component, Prefix};
+            if !matches!(home.components().next(), Some(Component::Prefix(prefix))
+                if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
+            {
+                return false;
+            }
+            if self.windows_installation(home) {
+                return true;
+            }
+            if matches!(self, Self::VsCode | Self::GithubCopilot) {
+                // APPDATA can be redirected to a share. Keep discovery inside this profile.
+                return home.join("AppData/Roaming/Code/User").is_dir();
+            }
+        }
+        let config = self.config_path(home);
+        if config.is_file() {
+            return true;
+        }
+        match self {
+            // Claude keeps its main configuration directly under home.
+            Self::ClaudeCode => home.join(".claude").is_dir(),
+            Self::OpenCode if home.join(".local/share/opencode").is_dir() => true,
+            _ => config.parent().is_some_and(Path::is_dir),
+        }
+    }
+
+    /// Newly installed apps may not have a profile yet. Only check fixed paths beneath
+    /// the user's home, never PATH, registry commands, shell shortcuts or network shares.
+    fn windows_installation(self, home: &Path) -> bool {
+        let candidates: &[&str] = match self {
+            Self::ClaudeCode => &[
+                ".local/bin/claude.exe",
+                "AppData/Roaming/npm/claude.cmd",
+                "AppData/Local/Programs/Claude Code/claude.exe",
+            ],
+            Self::Codex => &[
+                "AppData/Roaming/npm/codex.cmd",
+                "AppData/Local/Programs/Codex/Codex.exe",
+                ".local/bin/codex.exe",
+            ],
+            Self::GrokBuild => &[
+                "AppData/Local/Programs/cursor/Cursor.exe",
+                "AppData/Local/Programs/cursor/resources/app/bin/cursor.cmd",
+                "AppData/Local/Programs/Grok Build/Grok Build.exe",
+            ],
+            Self::VsCode | Self::GithubCopilot => &[
+                "AppData/Local/Programs/Microsoft VS Code/Code.exe",
+                "AppData/Local/Programs/Microsoft VS Code/bin/code.cmd",
+            ],
+            Self::Antigravity => &[
+                "AppData/Local/Programs/Antigravity/Antigravity.exe",
+                "AppData/Local/Programs/Antigravity/bin/antigravity.cmd",
+                "AppData/Roaming/npm/agy.cmd",
+            ],
+            Self::OpenCode => &[
+                "AppData/Roaming/npm/opencode.cmd",
+                "AppData/Local/Programs/OpenCode/OpenCode.exe",
+                "AppData/Local/OpenCode/OpenCode.exe",
+                ".opencode/bin/opencode.exe",
+            ],
+            Self::Pi => &["AppData/Roaming/npm/pi.cmd"],
+            Self::PrimeAgent => &["AppData/Roaming/npm/prime-agent.cmd"],
+        };
+        candidates.iter().any(|path| home.join(path).is_file())
+    }
+
     /// The config file this agent reads its MCP servers from. Grok Build was Cursor until
     /// November 2026; its app and its terminal client both still read Cursor's file.
     pub fn config_path(self, home: &Path) -> PathBuf {

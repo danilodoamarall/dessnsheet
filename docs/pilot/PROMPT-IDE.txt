@@ -1,8 +1,9 @@
 Quero criar minha primeira tela editável no Compound Design 2.0.
 
 Confirme que o servidor MCP “compound-design” está conectado nesta IDE.
-Se não estiver, me oriente a abrir o Compound Design, entrar em Settings →
-Agents, escolher Stdio, usar Set up para esta IDE e reiniciar o agente.
+Se não estiver, me oriente a abrir o Compound Design e escolher esta IDE
+na etapa “Conecte sua IA”. Se já passei pelas boas-vindas, use Configurações →
+Agentes (Settings → Agents), Stdio e Configurar (Set up). Reinicie o agente.
 Aguarde a conexão antes de criar a tela. Não altere configurações de outras
 IDEs, não use o servidor da edição Dev e não instale dependências extras.
 

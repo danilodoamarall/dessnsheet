@@ -77,18 +77,32 @@ fn render(template: &str, args: &[String]) -> String {
 pub enum Language {
     #[default]
     English,
+    PortugueseBrazil,
     Korean,
     Japanese,
     Chinese,
 }
 
 impl Language {
-    pub const ALL: [Self; 4] = [Self::English, Self::Korean, Self::Japanese, Self::Chinese];
+    pub const ALL: [Self; 5] = [Self::English, Self::PortugueseBrazil, Self::Korean, Self::Japanese, Self::Chinese];
+
+    /// Only used for a new library. A saved language always wins on subsequent launches.
+    pub fn initial(primary: &str) -> Self {
+        let tag = primary.replace('_', "-").to_ascii_lowercase();
+        match tag.split('-').next().unwrap_or_default() {
+            "pt" => Self::PortugueseBrazil,
+            "ja" => Self::Japanese,
+            "ko" => Self::Korean,
+            "zh" if !tag.split('-').any(|part| matches!(part, "hant" | "tw" | "hk" | "mo")) => Self::Chinese,
+            _ => Self::English,
+        }
+    }
 
     /// The catalog's id and BCP 47 tag.
     pub fn id(self) -> &'static str {
         match self {
             Self::English => "en",
+            Self::PortugueseBrazil => "pt-BR",
             Self::Korean => "ko",
             Self::Japanese => "ja",
             Self::Chinese => "zh-Hans",
@@ -99,6 +113,7 @@ impl Language {
     pub fn name(self) -> &'static str {
         match self {
             Self::English => "English",
+            Self::PortugueseBrazil => "Português (Brasil)",
             Self::Korean => "한국어",
             Self::Japanese => "日本語",
             Self::Chinese => "简体中文",

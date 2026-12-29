@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { getRelease, macChips, platforms, RELEASES, REPO, type MacChip, type Platform } from './download'
+import { t } from './i18n'
 import { DownloadIcon, Icon } from './icons'
 import { PlatformMark } from './marks'
 
-function instructions(platform: Platform, file: string) {
+function instructions(platform: Platform, file: string, version: string) {
   if (platform === 'macOS') {
-    return 'Open the disk image and drag Compound Design into Applications.'
+    return t('Open the disk image and drag Compound Design into Applications.')
   }
   if (platform === 'Windows') {
     return file.endsWith('.exe')
-      ? 'Open the executable. Windows may flag the unsigned app.'
-      : 'Extract the entire ZIP, open the Compound Design folder, then open Compound Design.exe. No installation required. Windows may flag the unsigned app.'
+      ? t('Run the installer and follow the prompts. Windows may flag the unsigned installer.')
+      : t('Extract the entire ZIP, open the Compound Design folder, then open Compound Design.exe. Windows may flag the unsigned app.')
   }
   return file.endsWith('.AppImage')
-    ? 'Make the AppImage executable in its file properties, then open it to launch Compound Design.'
-    : 'Extract the archive, open the Compound Design folder, and run ./sheet. Requires Vulkan and Wayland or X11.'
+    ? t('Make the AppImage executable in its file properties, then open it to launch Compound Design.')
+    : t('Extract the archive and run Compound Design/{0}. Requires Vulkan and Wayland or X11.', version === 'v1.0.2' ? 'sheet' : 'compound-design')
 }
 
 export function DownloadDialog({ initial, onClose }: { initial: Platform; onClose: () => void }) {
@@ -43,13 +44,13 @@ export function DownloadDialog({ initial, onClose }: { initial: Platform; onClos
       }}
     >
       <div className="download-inner">
-        <button className="icon-button close-dialog" aria-label="Close" onClick={() => ref.current?.close()}>
+        <button className="icon-button close-dialog" aria-label={t('Close')} onClick={() => ref.current?.close()}>
           <Icon name="close" />
         </button>
         <img src="/compound-design.png" alt="" width="62" height="62" />
-        <h2 id="download-title">Download Compound Design</h2>
-        <p>Free and open source. No account required.</p>
-        <div className="platforms" role="group" aria-label="Operating system">
+        <h2 id="download-title">{t('Download Compound Design')}</h2>
+        <p>{t('Free and open source. No account required.')}</p>
+        <div className="platforms" role="group" aria-label={t('Operating system')}>
           {platforms.map((name) => (
             <button key={name} aria-pressed={platform === name} onClick={() => setPlatform(name)}>
               <PlatformMark target={name} />{name}
@@ -57,36 +58,36 @@ export function DownloadDialog({ initial, onClose }: { initial: Platform; onClos
           ))}
         </div>
         {platform === 'macOS' && (
-          <div className="platforms chips" role="group" aria-label="Mac chip">
+          <div className="platforms chips" role="group" aria-label={t('Mac chip')}>
             {(Object.keys(macChips) as MacChip[]).map((name) => (
-              <button key={name} aria-pressed={chip === name} onClick={() => setChip(name)}>{macChips[name]}</button>
+              <button key={name} aria-pressed={chip === name} onClick={() => setChip(name)}>{t(macChips[name])}</button>
             ))}
           </div>
         )}
         <div className="install" aria-live="polite">
-          <h3>{platform} · {platform === 'macOS' ? macChips[chip] : 'x86-64'}</h3>
+          <h3>{platform} · {platform === 'macOS' ? t(macChips[chip]) : 'x86-64'}</h3>
           <p>
-            {release === undefined ? 'Checking the latest release…' : file
-              ? instructions(platform, file)
-              : noBuild ? `No ${platform}${platform === 'macOS' ? ` (${macChips[chip]})` : ''} build is available in Compound Design ${release.version}.` : 'Choose the latest available build for your system on GitHub.'}
+            {release === undefined ? t('Checking the latest release…') : file && release
+              ? instructions(platform, file, release.version)
+              : noBuild ? t('No build is available for this platform in Compound Design {0}.', release.version) : t('Choose the latest available build for your system on GitHub.')}
           </p>
           {platform === 'macOS' && (
-            <p className="chip-hint">Not sure which Mac you have? Open Apple menu → About This Mac and look for Chip or Processor.</p>
+            <p className="chip-hint">{t('Not sure which Mac you have? Open Apple menu → About This Mac and look for Chip or Processor.')}</p>
           )}
         </div>
         {release === undefined ? (
-          <button className="button primary" disabled>Checking release…</button>
+          <button className="button primary" disabled>{t('Checking release…')}</button>
         ) : file && release ? (
           <a className="button primary" href={`${RELEASES}/download/${encodeURIComponent(release.version)}/${encodeURIComponent(file)}`}>
-            <DownloadIcon /> Download for {platform} {file.endsWith('.tar.gz') ? '.tar.gz' : file.slice(file.lastIndexOf('.'))}
+            <DownloadIcon /> {t('Download {0}', file.slice(file.indexOf('.')))}
           </a>
         ) : (
-          <a className="button secondary" href={`${RELEASES}/latest`}>View available releases <Icon name="external" /></a>
+          <a className="button primary" href={`${RELEASES}/latest`}>{t('Find downloads on GitHub')} <Icon name="external" /></a>
         )}
         <p className="build-note">
-          {release && !release.latest && <>Showing verified release {release.version}. <a href={`${RELEASES}/latest`}>Check for updates</a>. </>}
-          {!release && release !== undefined && <>The native preview may be ahead of the latest release. </>}
-          <a href={`${REPO}#run-from-source`}>Build from source <Icon name="external" /></a>
+          {release?.latest === false && `${t('GitHub is unavailable. Showing verified downloads for {0}.', release.version)} `}
+          {!release && release !== undefined && `${t('The native preview may be ahead of the latest release.')} `}
+          <a href={`${REPO}#run-from-source`}>{t('Build from source')} <Icon name="external" /></a>
         </p>
       </div>
     </dialog>

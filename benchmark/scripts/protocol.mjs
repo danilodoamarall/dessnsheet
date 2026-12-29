@@ -2,63 +2,77 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { codexArgs } from './codex-profile.mjs';
+import { defaultProfile, profileFor } from './profiles.mjs';
 
-export const protocol = 'signal-v2-sheet';
-export const model = 'claude-opus-5-5';
-export const effort = 'medium';
+// The original series. Pass a profile for any other agent.
+export const { protocol, model, effort } = defaultProfile;
 export const settingSources = ['--setting-sources', 'project'];
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 export const brief = readFileSync(new URL('../prompt.txt', import.meta.url), 'utf8').trim();
 if (digest(brief) !== '9287028b4d10407591e60bb09bc667293cb8b08ca8b37c5e81f6f53c39345f81')
   throw Error('The Signal brief changed. Restore benchmark/prompt.txt before measuring.');
 
-const executable = process.platform === 'win32' ? 'sheet-mcp.exe' : 'sheet-mcp';
+const executable = process.platform === 'win32' ? 'compound-design-mcp.exe' : 'compound-design-mcp';
 export const binary = fileURLToPath(new URL('../../apps/native/target/debug/' + executable, import.meta.url));
-export const instructions =
+export const historicalInstructions =
   'Use only the Sheet MCP connection. Work only on Main in the single blank document returned by listDesigns. ' +
   'Do not share, publish, or comment. Native design tool scripting is allowed.';
+export const instructions = historicalInstructions.replace('the Sheet MCP', 'the Compound Design MCP').replace('returned by listDesigns',
+  'returned by the context tool with op: "listDesigns"');
 
-export function sheetConfig(dir) {
+export function compoundDesignConfig(dir) {
   return {
     type: 'stdio',
     command: binary,
     args: ['--stdio'],
-    env: { SHEET_DATA_DIR: join(dir, 'sheet') },
+    env: { COMPOUND_DESIGN_DATA_DIR: join(dir, 'compound-design') },
   };
 }
 
-export function makeArgs(dir) {
+export function makeArgs(dir, profile = defaultProfile) {
+  return launchArgs(dir, profile, instructions);
+}
+
+function launchArgs(dir, profile, systemPrompt) {
+  if (profile.engine === 'codex') return codexArgs(compoundDesignConfig(dir), systemPrompt, brief, profile);
   return [
     '-p',
-    '--model', model,
-    '--effort', effort,
+    '--model', profile.model,
+    '--effort', profile.effort,
     '--output-format', 'stream-json',
     '--verbose',
     '--no-session-persistence',
     '--disable-slash-commands',
     ...settingSources,
     '--strict-mcp-config',
-    '--mcp-config', JSON.stringify({ mcpServers: { sheet: sheetConfig(dir) } }),
+    '--mcp-config', JSON.stringify({ mcpServers: { 'compound-design': compoundDesignConfig(dir) } }),
     '--tools', '',
-    '--allowedTools', 'mcp__sheet',
+    '--allowedTools', 'mcp__compound-design',
     '--permission-mode', 'dontAsk',
-    '--append-system-prompt', instructions,
+    '--append-system-prompt', systemPrompt,
     '--', brief,
   ];
 }
 
 // Ignore machine-specific and per-attempt paths when comparing settings.
-export function templateHash() {
-  const args = makeArgs('ATTEMPT');
+export function templateHash(profile = defaultProfile, systemPrompt = instructions) {
+  const args = launchArgs('ATTEMPT', profile, systemPrompt);
+  if (profile.engine === 'codex') {
+    const prefix = 'mcp_servers.compound-design.command=';
+    args[args.findIndex((v) => v.startsWith(prefix))] = prefix + JSON.stringify(executable);
+    return digest(JSON.stringify(args));
+  }
   const config = args.indexOf('--mcp-config') + 1;
   const servers = JSON.parse(args[config]);
-  servers.mcpServers.sheet.command = executable;
+  servers.mcpServers['compound-design'].command = executable;
   args[config] = JSON.stringify(servers);
   return digest(JSON.stringify(args));
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  console.log('Sheet only · 1 attempt ·', model, '·', effort, 'effort');
+  const profile = profileFor(process.argv[2]);
+  console.log('Compound Design only · 1 attempt ·', profile.model, '·', profile.effort, 'effort');
   console.log(brief);
   console.log('Plan only. No editor, recording or model call.');
 }

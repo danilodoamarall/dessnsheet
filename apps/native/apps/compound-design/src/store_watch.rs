@@ -1,0 +1,163 @@
+use std::io;
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::time::Duration;
+
+use compound_design_db::Db;
+#[cfg(target_os = "macos")]
+use compound_design_appkit::FileWatch;
+#[cfg(target_os = "linux")]
+use compound_design_db::watch::FileWatch;
+
+pub(crate) fn supported(_db: &Db) -> bool {
+    #[cfg(target_os = "macos")]
+    { Db::editor_session_start().is_some() }
+    #[cfg(target_os = "linux")]
+    { _db.database_path().is_some_and(compound_design_db::watch::local) }
+}
+
+const QUIET: u8 = 0;
+const CHANGED: u8 = 1;
+const FAILED: u8 = 2;
+
+fn wal_path(path: &Path) -> PathBuf {
+    let mut wal = path.as_os_str().to_owned();
+    wal.push("-wal");
+    wal.into()
+}
+
+/// Older MCP servers drop a selection 30s after its last timestamp. macOS renews
+/// it for the ones already running at launch. Linux always renews it: a server
+/// can start after the window, and one small write every 10s is cheaper than
+/// looking for it.
+#[derive(Default)]
+pub(crate) struct ExistingReaders {
+    #[cfg(target_os = "macos")]
+    processes: Vec<(i32, i64)>,
+    next_check: f64,
+}
+
+impl ExistingReaders {
+    #[cfg(target_os = "macos")]
+    pub fn detect(path: &Path) -> Self {
+        if !wal_path(path).is_file() || Db::editor_session_start().is_none() {
+            return Self::default();
+        }
+        let processes = compound_design_appkit::existing_sheet_readers(path).unwrap_or_else(|error| {
+            eprintln!("Compound Design could not check for existing MCP readers ({error}). Restart older servers after updating.");
+            Vec::new()
+        });
+        Self { processes, next_check: 0. }
+    }
+
+    pub fn poll(&mut self, db: &Db, clock: f64, tx: &mut rune::Tx) {
+        // No other process can open a library that has no file.
+        #[cfg(target_os = "linux")]
+        if db.database_path().is_none() { return; }
+        #[cfg(target_os = "macos")]
+        if self.processes.is_empty() { return; }
+        if clock >= self.next_check {
+            #[cfg(target_os = "macos")]
+            {
+                self.processes.retain(|&(pid, started)| compound_design_appkit::process_start(pid) == Some(started));
+                if self.processes.is_empty() { return; }
+            }
+            self.next_check = clock + if db.renew_editor_focus().is_ok() { 10. } else { 0.1 };
+        }
+        tx.wake_at(self.next_check);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_selection_is_renewed_for_readers_started_after_the_window() {
+    let dir = tempfile::tempdir().expect("library");
+    // A new library: nothing else had it open at launch.
+    let mut app = crate::App::init_at(dir.path().join("compound-design.db"), true);
+    app.create();
+    let _late = Db::open_worker(app.db.as_ref().expect("db").database_path().expect("path")).expect("late reader");
+    for clock in [0., 10., 20.] {
+        let mut tx = rune::Tx { clock, ..Default::default() };
+        crate::poll(&mut app, clock, &mut tx);
+        assert!(tx.wakes.contains(&Duration::from_secs(10)), "{:?}", tx.wakes);
+    }
+}
+
+pub(crate) struct StoreWatch {
+    _cancel: UnixStream,
+    state: Arc<AtomicU8>,
+}
+
+impl StoreWatch {
+    pub fn start(db: &Db, wake: impl Fn() + Send + 'static) -> io::Result<Self> {
+        let path = db.database_path().ok_or_else(|| io::Error::other("No database file."))?.to_owned();
+        let (mut watch, cancel) = FileWatch::new(&wal_path(&path))?;
+        let state = Arc::new(AtomicU8::new(CHANGED));
+        let signal = state.clone();
+        std::thread::Builder::new().name("compound-design-store-watch".into()).spawn(move || {
+            compound_design_render::workers::background_thread();
+            let notify = || {
+                if signal.swap(CHANGED, Ordering::AcqRel) == QUIET {
+                    wake();
+                }
+            };
+            let mut run = || -> io::Result<()> {
+                let reader = Db::open_worker(&path).map_err(io::Error::other)?;
+                while watch.wait()? {
+                    std::thread::sleep(Duration::from_millis(16));
+                    let mut observed = None;
+                    while let Err(error) = reader.try_writer_barrier() {
+                        if !error.is_busy() {
+                            return Err(io::Error::other(error));
+                        }
+                        if Arc::strong_count(&signal) == 1 {
+                            return Ok(());
+                        }
+                        let version = reader.data_version();
+                        if observed != Some(version) {
+                            observed = Some(version);
+                            notify();
+                        }
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                    notify();
+                }
+                Ok(())
+            };
+            if let Err(error) = run() {
+                eprintln!("Compound Design lost the database watch ({error}); checking periodically instead.");
+                signal.store(FAILED, Ordering::Release);
+                wake();
+            }
+        })?;
+        Ok(Self { _cancel: cancel, state })
+    }
+
+    pub fn changed(&self) -> Option<bool> {
+        match self.state.compare_exchange(CHANGED, QUIET, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(_) => Some(true),
+            Err(QUIET) => Some(false),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn the_compatibility_wake_stops_when_the_reader_identity_changes() {
+    let db = Db::in_memory().expect("db");
+    let design_id = db.create("Canvas").expect("design").id;
+    db.set_editor_focus(&compound_design_db::EditorFocus { design_id, ..Default::default() }).expect("focus");
+    let pid = std::process::id() as i32;
+    let started = compound_design_appkit::process_start(pid).expect("process");
+    let mut readers = ExistingReaders { processes: vec![(pid, started)], next_check: 0. };
+    let mut tx = rune::Tx::default();
+    readers.poll(&db, 0., &mut tx);
+    assert_eq!(tx.wakes, [Duration::from_secs(10)]);
+    readers.processes[0].1 -= 1;
+    let mut tx = rune::Tx { clock: 10., ..Default::default() };
+    readers.poll(&db, 10., &mut tx);
+    assert!(tx.wakes.is_empty() && readers.processes.is_empty());
+}

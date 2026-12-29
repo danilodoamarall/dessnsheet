@@ -1,0 +1,79 @@
+[package]
+name = "compound-design"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[lib]
+name = "compound_design"
+
+[[bin]]
+name = "compound-design"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+compound-design-model = { workspace = true }
+compound-design-css = { workspace = true }
+compound-design-layout = { workspace = true }
+compound-design-db = { workspace = true }
+compound-design-icons = { workspace = true }
+compound-design-kits = { workspace = true }
+compound-design-figma = { workspace = true }
+compound-design-penpot = { workspace = true }
+compound-design-sketch = { workspace = true }
+compound-design-paper = { workspace = true }
+compound-design-render = { workspace = true }
+compound-design-shaders = { workspace = true }
+compound-design-setup = { workspace = true }
+rune = { workspace = true, features = ["default"] }
+rune-kit-core = { workspace = true }
+rune-i18n = { workspace = true }
+compound-design-server = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+flate2 = "1"
+rune = { workspace = true, features = ["native-file-dialog"] }
+
+rune-update = { workspace = true }
+compound-design-updates = { workspace = true }
+ureq = { version = "2.12", features = ["json"] }
+
+# The editor in a browser reads TSX components as the desktop does.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+compound-design-jsx = { workspace = true, features = ["parser"] }
+compound-design-web = { workspace = true }
+futures-channel = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Event", "History", "Location", "MediaQueryList", "Storage", "Window"] }
+
+[build-dependencies]
+embed-resource = "3"
+rune-i18n = { workspace = true, features = ["codegen"] }
+
+[dev-dependencies]
+rusqlite = { workspace = true }
+tempfile = "3"
+zip = { version = "2.4", default-features = false, features = ["deflate"] }
+
+[features]
+# Rune's headless tooling (--snap, --script, --trace) in release builds, for profiling.
+tooling = ["rune/tooling"]
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+rune-host = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rune-window = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+compound-design-appkit = { workspace = true }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSColor", "NSHapticFeedback", "NSWindow", "NSVisualEffectView"] }

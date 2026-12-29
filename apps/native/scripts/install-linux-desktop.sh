@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Run from the extracted release to add Sheet to the current user's app menu.
+# Run from the extracted release to add Compound Design to the current user's app menu.
 set -euo pipefail
 
 app_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-if [[ ! -x "$app_dir/sheet" ]]; then
+if [[ ! -x "$app_dir/bin/compound-design" ]]; then
   printf 'Run this script from the extracted Compound Design release.\n' >&2
   exit 1
 fi
 
 data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
-app_id=design.sheet
+app_id=design.compound
 for icon in "$app_dir"/icons/*.png; do
   size="${icon##*/}"
   size="${size%.png}"
@@ -20,7 +20,7 @@ done
 touch "$data_dir/icons/hicolor"
 
 # Exec is parsed first as a desktop-entry string, then as a quoted argument.
-exec_path="$(printf '%s' "$app_dir/sheet" | sed -e 's/[\\`"$]/\\&/g' -e 's/%/%%/g' -e 's/\\/\\\\/g')"
+exec_path="$(printf '%s' "$app_dir/bin/compound-design" | sed -e 's/[\\`"$]/\\&/g' -e 's/%/%%/g' -e 's/\\/\\\\/g')"
 exec_path="${exec_path//$'\n'/\\n}"
 exec_path="${exec_path//$'\r'/\\r}"
 exec_path="${exec_path//$'\t'/\\t}"

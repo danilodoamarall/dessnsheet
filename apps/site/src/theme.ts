@@ -1,6 +1,11 @@
-const STORAGE_KEY = 'sheet-site:theme'
+const STORAGE_KEY = 'compound-design-site:theme'
 
 export type Theme = 'light' | 'dark'
+
+export const christmasEnds = new Date(2026, 11, 28).getTime()
+export function isChristmasWeek(now = Date.now()) {
+  return now >= new Date(2026, 11, 21).getTime() && now < christmasEnds
+}
 
 function readStored(): Theme | null {
   try {

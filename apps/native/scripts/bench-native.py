@@ -72,17 +72,18 @@ def run(build, output, case):
     log = output / (case + ".log")
     frames = output / (case + "-frames.csv")
     data = output / (case + ".csv")
-    env = dict(os.environ, SHEET_BENCH_SAMPLES="100", SHEET_BENCH_FRAMES="24")
+    env = dict(os.environ, COMPOUND_DESIGN_BENCH_SAMPLES="100", COMPOUND_DESIGN_BENCH_FRAMES="24")
     if case in LOAD:
-        command = [sys.executable, str(Path(__file__).with_name("mcp-load.py")), str(build / "sheet-mcp"), *LOAD[case]]
+        command = [sys.executable, str(Path(__file__).with_name("mcp-load.py")), str(build / "compound-design-mcp"),
+                   "--compare-builds", *LOAD[case]]
         if case in ("motion", "thumbnails", "open_tile"):
-            command.extend(["--" + case.replace("_", "-"), str(build / "sheet-tooling")])
+            command.extend(["--" + case.replace("_", "-"), str(build / "compound-design-tooling")])
         if case == "idle":
             command.extend(["--idle-trace", str(output / "idle-rss.csv")])
         if case == "switches":
-            command.extend(["--switches", str(build / "sheet-test")])
+            command.extend(["--switches", str(build / "compound-design-test")])
         if case in EDITOR:
-            command[2] = str(build / "sheet-test")
+            command[2] = str(build / "compound-design-test")
             command.extend(["--editor-trace", str(frames)])
         with log.open("w") as err, data.open("w") as out:
             with subprocess.Popen(command, stdout=out, stderr=err, env=env) as driver:
@@ -92,10 +93,10 @@ def run(build, output, case):
                     raise subprocess.CalledProcessError(driver.returncode, command)
     else:
         if case == "play":
-            binary = build / "sheet_server-test"
+            binary = build / "compound_design_server-test"
             test = "tests::benchmarks::play_and_mcp_latency"
         else:
-            binary = build / "sheet-test"
+            binary = build / "compound-design-test"
             test = "benchmarks::" + case
         with log.open("w") as out:
             subprocess.run([str(binary), test, "--exact", "--ignored", "--nocapture"],

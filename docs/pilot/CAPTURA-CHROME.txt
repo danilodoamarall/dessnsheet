@@ -1,0 +1,18 @@
+COMPOUND DESIGN WEB CAPTURE 1.3.1    |    Opcional
+
+1. Extraia o ZIP da extensão em uma pasta permanente.
+2. Se a política da sua organização permitir, abra chrome://extensions,
+   ative o modo do desenvolvedor e escolha “Carregar sem compactação”.
+   Selecione a pasta que contém manifest.json.
+3. Abra o Compound Design. Em uma página de teste que você tenha permissão
+   para capturar, clique na extensão e selecione Viewport.
+4. Volte ao Compound Design e edite o texto capturado. Para capturar apenas
+   uma parte, selecione o elemento na página e pressione Enter.
+
+A extensão atua na aba selecionada e envia o conteúdo ao aplicativo local.
+Evite páginas com dados sigilosos. Para removê-la, use chrome://extensions.
+Se extensões locais estiverem bloqueadas pela TI, o editor continua funcionando
+sem a extensão.
+
+Baseado em Sheet, de Deepanshu Mishra e colaboradores. Consulte LICENSE
+e allo-license.txt na pasta da extensão.

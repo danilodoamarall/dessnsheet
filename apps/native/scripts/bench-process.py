@@ -15,7 +15,7 @@ from pathlib import Path
 def launch(binary, frames):
     # Use wait4 to get this child's own CPU and peak residency. RUSAGE_CHILDREN's
     # high-water mark would also include earlier runs of the other version.
-    env = dict(os.environ, SHEET_BENCH_SAMPLES="2", SHEET_BENCH_FRAMES=str(frames))
+    env = dict(os.environ, COMPOUND_DESIGN_BENCH_SAMPLES="2", COMPOUND_DESIGN_BENCH_FRAMES=str(frames))
     command = [binary, "benchmarks::editor_latency", "--ignored", "--exact"]
     with tempfile.TemporaryFile() as log:
         start = time.perf_counter_ns()
@@ -50,7 +50,7 @@ def main():
         for i in range(args.runs):
             for frames in orders[i % len(orders)]:
                 for tag, path in versions:
-                    rows.writerow((tag, frames, 2, i, *launch(path / "sheet-test", frames)))
+                    rows.writerow((tag, frames, 2, i, *launch(path / "compound-design-test", frames)))
             versions.reverse()
             output.flush()
 

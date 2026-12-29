@@ -1,0 +1,126 @@
+name: Validate macOS and Linux packages
+
+on:
+  workflow_dispatch:
+
+# No release, deployment, production signing key or write access is needed.
+permissions:
+  contents: read
+
+jobs:
+  web:
+    uses: ./.github/workflows/embedded-editor.yml
+
+  validate:
+    needs: web
+    name: ${{ matrix.platform.name }} · ${{ matrix.suite }}
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 180
+    strategy:
+      # Separate the two target directories onto fresh runners. A GPU test failure
+      # must still leave the installed-app checks available for diagnosis.
+      fail-fast: false
+      matrix:
+        suite: [tests, package]
+        platform:
+          - { name: macos-arm64, os: macos-15, arch: arm64 }
+          - { name: macos-x64, os: macos-15-intel, arch: x86_64 }
+          - { name: linux-x64, os: ubuntu-22.04, arch: x86_64 }
+    defaults:
+      run:
+        shell: bash
+    env:
+      COMPOUND_DESIGN_RELAY_HOST: ${{ vars.COMPOUND_DESIGN_RELAY_HOST }}
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_BUILD_JOBS: "2"
+      RUST_MIN_STACK: "33554432"
+      PLATFORM: ${{ matrix.platform.name }}
+      EXPECTED_ARCH: ${{ matrix.platform.arch }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-native
+        with:
+          cache-key: ${{ matrix.suite == 'package' && 'native-release-v2' || 'native-ci-v1' }}
+          save-cache: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.web.outputs.artifact-id || 'missing' }}
+          path: ${{ runner.temp }}/web-editor
+      - name: Verify the runner and embed this revision's editor
+        run: |
+          test "$(uname -m)" = "$EXPECTED_ARCH"
+          dest=apps/native/crates/compound-design-server/web
+          mkdir -p "$dest"
+          for file in app.js.gz app.wasm.br index.html; do
+            test -s "$RUNNER_TEMP/web-editor/$file"
+            cp "$RUNNER_TEMP/web-editor/$file" "$dest/$file"
+          done
+          version=$(perl -0ne 'print $1 if /\[workspace\.package\][^\[]*?^version = "(\d+\.\d+\.\d+)"/ms' apps/native/Cargo.toml)
+          test -n "$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Prepare X11 and software Vulkan
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends \
+            mesa-vulkan-drivers libxkbcommon-x11-0 xvfb xauth xdotool dbus-x11
+      - name: Run the entire native workspace with no CI exclusions
+        if: matrix.suite == 'tests'
+        working-directory: apps/native
+        run: |
+          test_cmd=(cargo test --locked --workspace --no-fail-fast -- --test-threads=4)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            exec xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- "${test_cmd[@]}"
+          fi
+          "${test_cmd[@]}"
+
+      - name: Build the native desktop and its MCP launcher
+        if: matrix.suite == 'package'
+        working-directory: apps/native
+        run: cargo build --locked --release --bin compound-design --bin compound-design-mcp-launcher
+      - name: Build, mount and copy the ad hoc signed macOS application
+        if: matrix.suite == 'package' && runner.os == 'macOS'
+        working-directory: apps/native
+        run: |
+          scripts/bundle-macos.sh "$VERSION"
+          mkdir -p validation "$RUNNER_TEMP/mount" "$RUNNER_TEMP/installed"
+          dmg="validation/Compound-Design-$PLATFORM.dmg"
+          cp target/bundle/Compound-Design.dmg "$dmg"
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mount" "$dmg"
+          trap 'hdiutil detach -quiet -force "$RUNNER_TEMP/mount"' EXIT
+          app="$RUNNER_TEMP/installed/Compound Design.app"
+          ditto "$RUNNER_TEMP/mount/Compound Design.app" "$app"
+          hdiutil detach -quiet "$RUNNER_TEMP/mount"
+          trap - EXIT
+          codesign --verify --strict --deep "$app"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = design.compound.desktop
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$VERSION"
+          lipo "$app/Contents/MacOS/Compound Design" -verify_arch "$EXPECTED_ARCH"
+          lipo "$app/Contents/MacOS/compound-design-mcp" -verify_arch "$EXPECTED_ARCH"
+          python3 scripts/validate-platform.py "$app" "$VERSION" "$dmg"
+      - name: Build, extract and launch the Linux archive
+        if: matrix.suite == 'package' && runner.os == 'Linux'
+        working-directory: apps/native
+        run: |
+          mkdir -p validation "$RUNNER_TEMP/installed"
+          scripts/package-linux.sh target/release "$RUNNER_TEMP/stage/Compound Design"
+          archive="validation/Compound-Design-$PLATFORM.tar.gz"
+          tar -C "$RUNNER_TEMP/stage" -cf - "Compound Design" | pigz -3 > "$archive"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/installed"
+          app="$RUNNER_TEMP/installed/Compound Design"
+          (cd "$app" && find . \( -type f -o -type l \) | sed 's|^\./||' | LC_ALL=C sort | diff -u files.txt -)
+          test "$(readlink "$app/compound-design")" = bin/compound-design
+          test "$(readlink "$app/compound-design-mcp")" = bin/compound-design-mcp
+          xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- \
+            python3 scripts/validate-platform.py "$app" "$VERSION" "$archive"
+      - name: Keep the validated package and smoke evidence for three days
+        if: matrix.suite == 'package'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: validation-${{ matrix.platform.name }}
+          path: apps/native/validation/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

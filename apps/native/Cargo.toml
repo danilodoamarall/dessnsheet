@@ -1,68 +1,88 @@
-# Sheet, native: the whole app in Rust on Rune.
+# Compound Design, native: the whole app in Rust on Rune.
 #
-# crates/sheet-model   the web document (nodes, stylesheets, transactions), same JSON as the TS app
-# crates/sheet-css     CSS values, selectors and the cascade: computed style per node
-# crates/sheet-layout  our own CSS layout (block, flex, grid, inline text) on Taffy
-# crates/sheet-setup   connect agents: their MCP configs and the design skill
-# crates/sheet-db      the SQLite file the desktop app already keeps
-# crates/sheet-icons   Hugeicons and Lucide: search, svg nodes, restyling
-# crates/sheet-shaders Paper shaders: registry, params, GLSL compiled by naga, GPU frames
-# crates/sheet-render  laid-out boxes drawn as Rune elements; offscreen PNG/JPG/WebP captures
-# crates/sheet-appkit  the few unsafe AppKit calls (macOS), behind safe functions
-# crates/sheet-mcp-launcher  the `sheet-mcp` shipped beside the app: runs `sheet mcp`
-# apps/sheet           the Rune desktop app
+# crates/compound-design-model   the web document (nodes, stylesheets, transactions), same JSON as the TS app
+# crates/compound-design-css     CSS values, selectors and the cascade: computed style per node
+# crates/compound-design-layout  our own CSS layout (block, flex, grid, inline text) on Taffy
+# crates/compound-design-setup   connect agents: their MCP configs and the design skill
+# crates/compound-design-db      the SQLite file the desktop app already keeps
+# crates/compound-design-icons   Hugeicons, Lucide and Phosphor: search, svg nodes, restyling
+# crates/compound-design-kits    UI kits from shadcn registries: read, drawn once, placed as layers
+# crates/compound-design-shaders Paper shaders: registry, params, GLSL compiled by naga, GPU frames
+# crates/compound-design-paper   layers copied in Paper, as HTML for the importer
+# crates/compound-design-render  laid-out boxes drawn as Rune elements; offscreen PNG/JPG/WebP captures
+# crates/compound-design-appkit  the few unsafe AppKit calls (macOS), behind safe functions
+# crates/compound-design-mcp-launcher  the `compound-design-mcp` shipped beside the app: runs `compound-design mcp`
+# apps/compound-design           the Rune desktop app
+# crates/compound-design-web     the web version's connection to the desktop, and pictures
+# apps/web-editor      the web version: the desktop app as WebAssembly
 
 [workspace]
+exclude = ["vendor/rune-fx-windows"]
 resolver = "3"
 members = [
-  "crates/sheet-appkit",
-  "crates/sheet-model",
-  "crates/sheet-jsx",
-  "crates/sheet-css",
-  "crates/sheet-layout",
-  "crates/sheet-db",
-  "crates/sheet-icons",
-  "crates/sheet-figma",
-  "crates/sheet-render",
-  "crates/sheet-shaders",
-  "crates/sheet-server",
-  "crates/sheet-mcp-launcher",
-  "crates/sheet-setup",
-  "crates/sheet-updates",
-  "apps/sheet",
+  "crates/compound-design-appkit",
+  "crates/compound-design-model",
+  "crates/compound-design-jsx",
+  "crates/compound-design-css",
+  "crates/compound-design-layout",
+  "crates/compound-design-db",
+  "crates/compound-design-icons",
+  "crates/compound-design-kits",
+  "crates/compound-design-figma",
+  "crates/compound-design-penpot",
+  "crates/compound-design-sketch",
+  "crates/compound-design-paper",
+  "crates/compound-design-render",
+  "crates/compound-design-shaders",
+  "crates/compound-design-server",
+  "crates/compound-design-mcp-launcher",
+  "crates/compound-design-setup",
+  "crates/compound-design-updates",
+  "crates/compound-design-web",
+  "apps/compound-design",
+  "apps/web-editor",
 ]
 
 [workspace.package]
 edition = "2024"
 license = "MIT"
-version = "1.0.2"
+version = "2.0.0"
 
 [workspace.dependencies]
-sheet-model = { path = "crates/sheet-model" }
-sheet-jsx = { path = "crates/sheet-jsx" }
-sheet-css = { path = "crates/sheet-css" }
-sheet-layout = { path = "crates/sheet-layout" }
-sheet-db = { path = "crates/sheet-db" }
-sheet-icons = { path = "crates/sheet-icons" }
-sheet-appkit = { path = "crates/sheet-appkit" }
-sheet-figma = { path = "crates/sheet-figma" }
-sheet-render = { path = "crates/sheet-render" }
-sheet-shaders = { path = "crates/sheet-shaders" }
-sheet-server = { path = "crates/sheet-server" }
-sheet-setup = { path = "crates/sheet-setup" }
-sheet-updates = { path = "crates/sheet-updates" }
+compound-design-model = { path = "crates/compound-design-model" }
+compound-design-jsx = { path = "crates/compound-design-jsx" }
+compound-design-css = { path = "crates/compound-design-css" }
+compound-design-layout = { path = "crates/compound-design-layout" }
+compound-design-db = { path = "crates/compound-design-db" }
+compound-design-icons = { path = "crates/compound-design-icons" }
+compound-design-kits = { path = "crates/compound-design-kits" }
+compound-design-appkit = { path = "crates/compound-design-appkit" }
+compound-design-figma = { path = "crates/compound-design-figma" }
+compound-design-penpot = { path = "crates/compound-design-penpot" }
+compound-design-sketch = { path = "crates/compound-design-sketch" }
+compound-design-paper = { path = "crates/compound-design-paper" }
+compound-design-render = { path = "crates/compound-design-render" }
+compound-design-shaders = { path = "crates/compound-design-shaders" }
+compound-design-server = { path = "crates/compound-design-server" }
+compound-design-setup = { path = "crates/compound-design-setup" }
+compound-design-updates = { path = "crates/compound-design-updates" }
+compound-design-web = { path = "crates/compound-design-web" }
 
-rune = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd", features = ["native-file-dialog"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd", default-features = false, features = ["svg-text"] }
+rune-font = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd" }
+rune-text-raster = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd", default-features = false }
 rune-host = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd", default-features = false }
 rune-window = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd" }
+rune-image = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd", default-features = false, features = ["svg"] }
 rune-staging = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd" }
 rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd", default-features = false, features = ["code-editor", "extra-widgets", "syntax"] }
+rune-i18n = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd" }
 rune-fx = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd" }
 rune-update = { git = "https://github.com/anomalyco/rune", rev = "af5ce6e7c3c487d66afcb47040914f4d8419bacd" }
-taffy = { version = "0.15", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout", "content_size"] }
+taffy = { version = "0.15", default-features = false, features = ["std", "flexbox", "grid", "block_layout", "calc", "content_size"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-rusqlite = { version = "0.37", features = ["bundled"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+rusqlite = { version = "0.44", features = ["fallible_uint", "bundled"] }
 
 [patch.crates-io]
 # Grafta 0.7.1 pins the affected decoder. Use the fixed decoder for Figma imports.
@@ -80,27 +100,29 @@ opt-level = 2
 [profile.release]
 # Single codegen unit with thin LTO eliminates cross-crate dead code and duplicate
 # monomorphizations, shrinking the shipped binaries and enabling cross-crate inlining
-# across sheet-model, sheet-css, sheet-layout, sheet-render, and rune without stalling CI.
+# across compound-design-model, compound-design-css, compound-design-layout, compound-design-render, and rune without stalling CI.
 codegen-units = 1
 incremental = false
 lto = "thin"
 opt-level = 3
-# No unwind tables or landing pads: about 6 MiB off `sheet`. Image decodes stay bounded by
+# No unwind tables or landing pads: about 6 MiB off `compound-design`. Image decodes stay bounded by
 # `IMAGE_LIMITS`, and a panic still prints its message before the process exits.
 panic = "abort"
 strip = true
 
 # Optimize cold importers, parsers, TLS/HTTP, and IPC dependencies for minimum binary size
 # while keeping hot canvas/layout/CSS/render/DB/MCP crates at opt-level = 3.
-[profile.release.package.sheet-mcp-launcher]
+[profile.release.package.compound-design-mcp-launcher]
 opt-level = "z"
-[profile.release.package.sheet-figma]
+[profile.release.package.compound-design-figma]
 opt-level = "z"
-[profile.release.package.sheet-jsx]
+[profile.release.package.compound-design-sketch]
 opt-level = "z"
-[profile.release.package.sheet-setup]
+[profile.release.package.compound-design-jsx]
 opt-level = "z"
-[profile.release.package.sheet-icons]
+[profile.release.package.compound-design-setup]
+opt-level = "z"
+[profile.release.package.compound-design-icons]
 opt-level = "z"
 [profile.release.package.tree-sitter]
 opt-level = "z"

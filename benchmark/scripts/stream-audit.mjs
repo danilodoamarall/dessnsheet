@@ -1,15 +1,16 @@
 // Inspect only structured signals. Never persist CLI payloads, IDs, tool
 // names, error messages, account details, URLs or server instructions.
-import { digest, effort, model } from './protocol.mjs';
+import { digest } from './protocol.mjs';
+import { defaultProfile } from './profiles.mjs';
 
-export function streamAudit(fail) {
+export function streamAudit(fail, { model, effort } = defaultProfile) {
   const errors = new Set();
   let unnamedErrors = 0,
     retries = 0,
     denials = 0,
     init = null,
     cliVersion = null;
-  const prefix = 'mcp__sheet__';
+  const prefix = 'mcp__compound-design__';
   const permits = (name) =>
     typeof name === 'string' && name.startsWith(prefix) && name.length > prefix.length;
 
@@ -49,7 +50,7 @@ export function streamAudit(fail) {
       init.connection_matches =
         Array.isArray(servers) &&
         servers.length === 1 &&
-        servers[0]?.name === 'sheet' &&
+        servers[0]?.name === 'compound-design' &&
         servers[0]?.status === 'connected';
       if (!init.connection_matches) fail('Unexpected or disconnected MCP configuration.');
     }

@@ -1,0 +1,122 @@
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use compound_design_css::cascade::{LiveInput, LiveStyles};
+use compound_design_css::{Source, StyledTree};
+use compound_design_layout::{Content, Layout};
+use compound_design_model::{Document, NodeId};
+
+use super::{Editor, Prototype};
+
+use compound_design_render::paint_only;
+
+fn patch(
+    styled: &mut Arc<StyledTree>,
+    layout: &mut Arc<Layout>,
+    ids: &HashSet<NodeId>,
+    fresh: &StyledTree,
+) -> Option<()> {
+    let mut bounds_changed = false;
+    for id in ids {
+        let i = *styled.by_id.get(id)?;
+        let old = &styled.nodes[i];
+        let new = &fresh.nodes[*fresh.by_id.get(id)?];
+        if old.style == new.style && old.container == new.container && old.attributes == new.attributes {
+            continue;
+        }
+        if old.container != new.container || old.attributes != new.attributes || !paint_only(&old.style, &new.style) {
+            return None;
+        }
+        if !matches!(old.source, Source::Text { .. }) {
+            let b = &layout.boxes[*layout.by_node.get(id)?];
+            if old.style.color != new.style.color {
+                if matches!(b.content, Content::Field(_)) { return None; }
+                for child in b.children.clone() {
+                    if !layout.boxes[child].anonymous { continue; }
+                    let entry = Arc::make_mut(&mut Arc::make_mut(layout).boxes[child]);
+                    let Content::Text(run) = &mut entry.content else { return None };
+                    if run.spans.iter().any(|span| span.node.as_deref() != Some(id)) || !run.boxes.is_empty() {
+                        return None;
+                    }
+                    run.base.color = new.style.color;
+                }
+            }
+        }
+        if old.style.effects != new.style.effects {
+            bounds_changed = true;
+        }
+        let node = Arc::make_mut(&mut Arc::make_mut(styled).nodes[i]);
+        node.style.clone_from(&new.style);
+        node.uses.clone_from(&new.uses);
+    }
+    if bounds_changed {
+        Arc::make_mut(layout).recompute_bounds(styled);
+    }
+    Some(())
+}
+
+impl Prototype {
+    pub(super) fn restyle(
+        &self,
+        ed: &Editor,
+        doc: &Document,
+        subjects: HashSet<NodeId>,
+        styled: &mut Arc<StyledTree>,
+        layout: &mut Arc<Layout>,
+    ) -> Option<LiveStyles> {
+        let index = doc.index();
+        let mut ids = HashSet::new();
+        for id in subjects {
+            ids.extend(doc.descendants(&index, &id));
+            ids.insert(id);
+        }
+        let roots = doc.visible_roots(&ed.page);
+        let env = compound_design_css::Env { viewport: self.viewport(ed) };
+        let sizes = compound_design_render::container_sizes(styled, layout);
+        let fresh = StyledTree::live_styles(doc, &roots, env, &sizes, self.state(), &ids);
+        patch(styled, layout, &ids, &fresh.tree)?;
+        Some(fresh)
+    }
+
+    pub(super) fn update_hover(
+        &mut self,
+        ed: &Editor,
+        changed: impl Iterator<Item = NodeId>,
+        clock: f64,
+    ) -> Option<bool> {
+        if self.canvas_version != ed.version || self.revision != ed.revision() || self.inputs.contains_key("") {
+            return None;
+        }
+        // Through the page a hover can restyle any frame, not only what was pointed at.
+        if self.whole_page().is_some() {
+            let page = ed.page.as_deref().and_then(|id| ed.doc.element(id));
+            if compound_design_css::cascade::Sheets::compile_cached(&ed.doc, self.viewport(ed)).input_reaches_page(page) { return None; }
+        }
+        let (_, basis, layout) = self.basis.as_ref()?;
+        if basis.container_queries
+            && let Some((_, rendered, sampled)) = &self.render
+            && !Arc::ptr_eq(layout, sampled)
+            && compound_design_render::container_sizes(basis, layout) != compound_design_render::container_sizes(rendered, sampled)
+        {
+            return None;
+        }
+        let subjects: HashSet<_> = changed
+            .filter_map(|id| self.inputs.get(&id)?.get(&LiveInput::Hover))
+            .flatten()
+            .cloned()
+            .collect();
+        if subjects.is_empty() { return Some(false); }
+        let (doc, mut styled, mut layout) = self.basis.clone()?;
+        let fresh = self.restyle(ed, &doc, subjects, &mut styled, &mut layout)?;
+        for (source, inputs) in fresh.inputs {
+            let previous = self.inputs.entry(source).or_default();
+            for (input, subjects) in inputs {
+                previous.entry(input).or_default().extend(subjects);
+            }
+        }
+        self.update_tracks(&doc, fresh.declarations, clock, self.viewport(ed), false, &layout);
+        self.basis = Some((doc, styled, layout));
+        self.sample(ed, clock);
+        Some(true)
+    }
+}

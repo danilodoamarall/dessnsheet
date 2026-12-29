@@ -1,13 +1,15 @@
 # Performance & Benchmarks
 
-Sheet tracks two benchmark suites:
+The figures below are historical measurements from [Sheet](https://github.com/DeepanshuMishraa/sheet) and have not been reproduced on Compound Design 2.0. The commands use the local 2.0 package names. Follow the [embedded editor build steps](./installation.md#running-in-development) before running native benchmarks.
+
+The repository contains two benchmark suites.
 
 1. **Agent design benchmarks** (`benchmark/`) — end-to-end wall-clock time, token usage, tool reliability, and visual craft when an AI agent builds editable native designs over MCP.
 2. **Native Rune latency & resource benchmarks** (`apps/native/scripts/`) — frame preparation, Play, GPU shaders, idle CPU, and concurrent MCP throughput.
 
 ## Agent design benchmarks
 
-The Signal benchmark in [benchmark/](../benchmark/README.md) runs Claude Code in an isolated temporary directory with built-in tools disabled and a single stdio connection to `sheet-mcp` against a fresh `SHEET_DATA_DIR`.
+The Signal benchmark in [benchmark/](../benchmark/README.md) runs Claude Code in an isolated temporary directory with built-in tools disabled and a single stdio connection to `compound-design-mcp` against a fresh `COMPOUND_DESIGN_DATA_DIR`.
 
 ### Environment
 
@@ -19,7 +21,7 @@ The Signal benchmark in [benchmark/](../benchmark/README.md) runs Claude Code in
 | **Rust / Cargo** | rustc 1.98.1 (workspace toolchain pinned in `apps/native/rust-toolchain.toml`) |
 | **Claude Code CLI** | 2.1.353 |
 | **Model & effort** | `claude-opus-5-5`, `medium` effort |
-| **Transport & scope** | `sheet-mcp --stdio`, `--tools ""`, `--allowedTools mcp__sheet`, `--disable-slash-commands`, fresh SQLite catalog |
+| **Transport & scope** | `compound-design-mcp --stdio`, `--tools ""`, `--allowedTools mcp__compound-design`, `--disable-slash-commands`, fresh SQLite catalog |
 | **Measured commits** | Baseline `bd8cece9` → balanced build `aa79c2c1` → taste-refined `320929a5` |
 
 Elapsed time starts immediately before launching Claude and ends when the final `Done` result arrives (excluding setup and review). Total tokens sum `input_tokens + output_tokens + cache_creation_input_tokens + cache_read_input_tokens` from the final result event once.
@@ -36,14 +38,36 @@ Elapsed time starts immediately before launching Claude and ends when the final 
 | **Meridian** (1440×900 editorial landing page) | `bd8cece9` (baseline) | 119.4s | 428,116 | 10,389 | 15 | 0 |
 | **Meridian** (1440×900) | `aa79c2c1` | — *(parallel run)* | **134,151** | 7,030 | 3 | 0 |
 
+### MCP response sizes
+
+`apps/native/scripts/mcp-tokens.py` builds one three-frame design (24 cards each, the same `:root` tokens sent with each frame) and counts the characters of each response. It makes no model calls. Four characters are roughly one token. Pass a second `compound-design-mcp` to compare two builds:
+
+```sh
+cd apps/native
+cargo build --locked --release -p compound-design-server
+python3 scripts/mcp-tokens.py target/release/compound-design-mcp
+```
+
+Measured on Linux x64 on 24 December 2026, against `35dd1f8`:
+
+| Read | Before | After |
+| --- | ---: | ---: |
+| `getWebDocument`, whole design | 94,494 | 94,494 |
+| Only its stylesheets (`fields`) | 94,494 | 7,150 |
+| With `maxBytes: 8192` | 94,494 *(option refused)* | 466 |
+| `getWebCSS`, whole design | 3,002 | 1,096 |
+| `getWebCSS` for one frame (`rootId`) | 3,002 | 532 |
+| `exportDesign` TSX | 21,383 | 20,445 |
+| `tools/list` | 24,418 | 24,801 |
+
 ### Reproduce the Signal benchmark
 
 ```sh
-(cd apps/native && cargo build --locked -p sheet -p sheet-server)
+(cd apps/native && cargo build --locked -p compound-design -p compound-design-server)
 cd benchmark
 npm test                 # offline verification (no model calls)
 npm run plan             # print the exact brief and model settings
-npm run record -- sheet  # run one live measured attempt (interactive confirmation)
+npm run record -- compound-design  # run one live measured attempt (interactive confirmation)
 npm run review -- <ID>   # inspect and record checklist review
 npm run summary          # compute series medians
 ```
@@ -56,7 +80,46 @@ The [12 December 2026 comparison](../apps/native/benchmarks/2026-12-12/README.md
 
 These fixtures run against temporary catalogs using the local Rust toolchain, Python 3.9+, SQLite, and a GPU for rendering. They never touch personal designs. Run all commands below from `apps/native` on macOS or Linux with a clean checkout.
 
-## Reproduce the comparison
+### 100,000 frames across a library and on one canvas
+
+The [large library report](../apps/native/benchmarks/2026-12-28/README.md) compares `5a932eec` with the optimized app. It separates action time, time through the following Rune frame, process memory, and CPU in a desktop window.
+
+To reproduce the release measurements from `apps/native`, use a clone with the baseline commit and enough temporary space for 104,000 project files. Each build has its own Cargo target directory. The scripts use disposable catalogs and keep the result logs.
+
+```sh
+out=$(mktemp -d)
+python3 scripts/bench-scale.py "$out/builds" "$out/results" --build --rounds 4 --samples 32 --motion --desktop
+```
+
+- On macOS, omit `--desktop`. Linux uses GNU time (`/usr/bin/time`) for peak RSS. The window tests also require Xvfb, xauth, xdotool, the native X11 libraries and an available Vulkan device. They run in a separate X server.
+- `--motion` builds the Rune tooling executable and the server test binary, then checks six settled screens and 96 replayed frames. With existing builds, run `python3 scripts/check-scale-motion.py "$out/builds" "$out/visuals"` to repeat just that check.
+- For a shorter run with the same binaries, use `python3 scripts/bench-scale.py "$out/builds" "$out/quick" --only canvas mcp --rounds 1 --samples 8`. Use a new output directory for each run.
+
+The primary catalog has 1,000 different cover colors. A second catalog holds 1,000 designs with identical covers. Window runs check the number of distinct PNGs and compare the saved images across builds. The scale suite also checks editor selection, camera centering, tab identity, computed style sources and the frame written by every project edit. Linux window runs check the persisted camera after real wheel input and confirm that a frame replaced on disk reaches the editor's library after the idle interval.
+
+To repeat the accompanying control workloads, keep the same build directories. Both commands run one workload at a time and alternate which build goes first. The second keeps each round’s log in `$out/controls/<round>-<build>-<case>.log` and returns a failure status if any run failed.
+
+```sh
+python3 scripts/bench-native.py "$out/builds/base" "$out/builds/head" "$out/native" --rounds 3 \
+  --only editor_latency editing library motion shader_frames server editor burst writers play thumbnails
+mkdir -p "$out/controls"
+n=0 failed=0
+for round in 1 2 3 4; do
+  for case in zoomed_out_500_frames added_page_500_frames grouped_500_frames material_page_500_frames \
+              flat_page_navigation scale_10k play_hover corner_resize; do
+    if [ $(((round + n) % 2)) -eq 1 ]; then first=base second=head; else first=head second=base; fi
+    for side in "$first" "$second"; do
+      COMPOUND_DESIGN_BENCH_SAMPLES=100 "$out/builds/$side/compound-design-test" --test-threads=1 --ignored --exact --nocapture \
+        "benchmarks::$case" > "$out/controls/$round-$side-$case.log" 2>&1 ||
+        { echo "$round $side $case failed" >&2; failed=$((failed + 1)); }
+    done
+    n=$((n + 1))
+  done
+done
+[ "$failed" -eq 0 ]
+```
+
+## Reproduce the December 12 comparison
 
 The checkout must contain the baseline commit `08d9b59`. In a shallow clone, run `git fetch --unshallow origin main` before building. The builder verifies the commit before exporting the fixture.
 
@@ -99,6 +162,7 @@ The main catalog is a 24-frame grid of 2,904 nodes (including 576 cards; each fr
 | --- | --- |
 | `editor_latency` | Select a frame, preview resizing, commit a resize, reload a text edit from another SQLite connection, open Assets and Layers, and switch to a small document and back. |
 | `editing` | Change pan and zoom, hit-test and select, enter text editing, replace the text buffer, commit, undo, redo (excludes keyboard/IME latency). |
+| `live_screens` | Phone screens on several added pages, plain, with sibling selectors, and with container queries: startup, opening, each page's first and later visit, and every Live hover, press, release and transition frame through the frame that shows it. `COMPOUND_DESIGN_BENCH_PAGES` and `COMPOUND_DESIGN_BENCH_FRAMES` size it. |
 | `library` | Refresh 100 designs of 968 nodes each, then open the command palette (warm navigation, excluding import and cold thumbnail creation). |
 | `shader_frames` | Submit a 640 × 360 mesh gradient and, separately, the entire gallery at 104 × 78 pt and 2× (includes synchronous readback and alpha conversion; hashes verified outside the timer). |
 | `switches` | Run PR #6's `bench_switches` in ten fresh processes on a synthetic 1,005-page design (6 populated pages + 999 empty pages, plus 6 component clicks; times to 0.1 ms). |
@@ -109,26 +173,53 @@ The main catalog is a 24-frame grid of 2,904 nodes (including 576 cards; each fr
 The first four cases run eight warmups and 100 measured iterations. For a quick standalone check:
 
 ```sh
-cargo test --locked --release -p sheet benchmarks::editing -- --ignored --exact --nocapture
+cargo test --locked --release -p compound-design benchmarks::editing -- --ignored --exact --nocapture
 ```
 
+### Large designs
+
+From `apps/native`, run the same 500 screens on Page 1, on an added page and in a single section on an added page. A fourth case, `material_page_500_frames`, uses 3,000 translucent panels with CSS backdrop filters and Liquid Glass and vibrancy presets. Expect 1,500 nonzero blurs on CSS-only builds and 2,500 on builds with native materials. The other 500 panels use clear glass with an explicit zero blur.
+
+```sh
+cargo test --locked --release -p compound-design --lib 500_frames -- --ignored --nocapture --test-threads=1
+cargo test --locked --release -p compound-design --lib flat_page_navigation -- --ignored --nocapture
+cargo test --locked -p compound-design-db --lib large_design_reopens_at_the_limit -- --ignored
+```
+
+Each screen contains six cards, giving about 15,500 nodes. The tests report median and p95 times in microseconds for panning across frame boundaries at 100% (`pan_across`), pinching near 100% (`zoom_in`) and pinching around the fit-to-page view (`zoom_out`). Each step includes input handling and a headless Rune frame, excluding display presentation. The tests discard eight warmups and measure 100 steps per gesture by default. Use the same benchmark source, window size and `COMPOUND_DESIGN_BENCH_SAMPLES` on both builds.
+
+`flat_page_navigation` puts 250,001 rectangles directly on one added page. It measures hover, pan and zoom near actual size, panning with a distant selection and zooming around the fitted overview. Zoomed-out views can draw consecutive plain fills in a single shape. Below 1%, the editor can sample dense groups of tiny opaque rectangles into images with a combined 16 MiB pixel budget per mounted overview. Selected layers, effects, media and text keep their individual paint paths. Hit testing and exports always use the design geometry.
+
+The SQLite test saves a design with one million nodes across 50 added pages, checks that the next layer is rejected, and reopens the file from disk.
+
+The editor keeps up to 64 page layouts with a combined estimated budget of 256 MiB. After opening a design, and once edits pause for a quarter of a second, it also lays out the pages nobody has opened yet, one at a time on the background workers and only while they fit, so the first switch to a page only draws it. An edit keeps the other pages' layouts unless it changes rules, components or something outside the current page. Laying a page out ahead reads image sizes from file headers and never downloads anything. The estimate covers the main style, box and index entries. It excludes the open document, active layout, variable-length data, images and renderer resources. Measure process memory separately.
+
 ## Apple Silicon frame preparation and idle checks
+
+The worker comparison runs on macOS and Linux. It builds the release test executable once, starts a new process per configuration, and writes the actual worker count, per-round results and medians to CSV. Run it outside other builds and measurements.
+
+```sh
+out=$(mktemp -d)
+python3 scripts/bench-workers.py "$out/workers" --rounds 4 --samples 32
+```
+
+The two scenes contain the same 48 frames and 864 cards. One puts 18 cards in every frame. The other concentrates 824 cards in eight neighboring frames. One worker uses serial page preparation. The other runs alternate the old equal-count split and the new cost estimate in the same binary. Requested counts are limited by available parallelism. `foreground` and `background` use the actual platform defaults. The overrides exist only in the render crate's test build.
 
 From `apps/native` on macOS, with an awake display and the test window visible:
 
 ```sh
-SHEET_BENCH_SAMPLES=32 cargo test --locked -p sheet-render tests::frame_pipeline -- --ignored --exact --nocapture
-cargo test --locked -p sheet benchmarks::scale_10k -- --ignored --exact --nocapture
-cargo test --locked -p sheet-shaders tests::gallery_submissions -- --ignored --exact --nocapture
-cargo build --locked -p sheet --features rune/frame-profile
-python3 scripts/bench-macos.py target/debug/sheet --seconds 45
+COMPOUND_DESIGN_BENCH_SAMPLES=32 cargo test --locked -p compound-design-render tests::frame_pipeline -- --ignored --exact --nocapture
+cargo test --locked -p compound-design benchmarks::scale_10k -- --ignored --exact --nocapture
+cargo test --locked -p compound-design-shaders tests::gallery_submissions -- --ignored --exact --nocapture
+cargo build --locked -p compound-design --features rune/frame-profile
+python3 scripts/bench-macos.py target/debug/compound-design --seconds 45
 ```
 
-`frame_pipeline` measures 48 independently positioned frames (6,960 nodes, including mixed-script text). `prepare` includes cascade, layout, text measurement and display-list recording. `through_view` adds replay into Rune elements, **not** GPU completion or presentation. Set `SHEET_BENCH_BACKGROUND=1` to sample the background pool instead. Small pages, in-flow roots, sibling-dependent selectors and container queries use the whole-page path.
+`frame_pipeline` measures 48 independently positioned frames (6,960 nodes, including mixed-script text). `prepare` includes cascade, layout, text measurement and display-list recording. `through_view` adds replay into Rune elements, **not** GPU completion or presentation. Set `COMPOUND_DESIGN_BENCH_BACKGROUND=1` to sample the background pool instead. Small pages, in-flow roots, sibling-dependent selectors and container queries use the whole-page path.
 
 `bench-macos.py` creates a temporary catalog and opens real windows. Leave the mouse and keyboard alone. It replays six seconds of pan/zoom in the editor, waits seven seconds after the last input, then measures the whole process (100% = one CPU core). It also checks Home. Any redraw, focus heartbeat or ≥0.5% CPU fails the idle check. Use `--scene editor` or `--scene home-light` to isolate a case. Interrupt wakeups are OS counters, not redraws. This test disables automatic update checks and uses no animated content.
 
-On macOS the app watches SQLite WAL changes, uses the editor process's start time to validate idle selections, and schedules one-shot deadlines for transient UI. If the watch or process identity is unavailable it falls back to polling. For a zero-heartbeat measurement, start the editor before any standalone MCP servers: Sheet renews focus every 10 seconds while another Sheet process that already had the same catalog open at launch is still running, because that process may use the old 30-second expiry. Camera, folded-layer and named-version saves can use the background pool; revision-checked document transactions still return synchronously.
+On macOS the app watches SQLite WAL changes, uses the editor process's start time to validate idle selections, and schedules one-shot deadlines for transient UI. If the watch or process identity is unavailable it falls back to polling. For a zero-heartbeat measurement, start the editor before any standalone MCP servers: Compound Design renews focus every 10 seconds while another Compound Design process that already had the same catalog open at launch is still running, because that process may use the old 30-second expiry. Camera, folded-layer and named-version saves can use the background pool; revision-checked document transactions still return synchronously.
 
 ### M4 measurements
 
@@ -145,7 +236,7 @@ Medians of six alternating process pairs against `ed1c639a`, using the same work
 | 10,164 nodes, pan frame | 2.23 ms | 2.24 ms |
 
 - **Allocations:** across eight identical frame iterations including warmup, process heap allocations fell from 2.36 million to 1.34 million (535 MB to 394 MB cumulative). The persistent pool trades less churn for more retained memory: heap at trace end rose from 2.2 MB to 7.4 MB, and reserved stack VM from 21 MB to 36 MB. Neither measure is peak RSS.
-- **Time Profiler:** 4,990 of 5,577 sampled `sheet-frame-*` stacks ran on performance cores and all 16,698 sampled `sheet-bg-*` stacks on efficiency cores during separate pipeline runs. QoS biases scheduling; it does not pin a thread to a core.
+- **Time Profiler:** 4,990 of 5,577 sampled `compound-design-frame-*` stacks ran on performance cores and all 16,698 sampled `compound-design-bg-*` stacks on efficiency cores during separate pipeline runs. QoS biases scheduling; it does not pin a thread to a core.
 - **Metal System Trace:** the 19-shader gallery went from 19 command buffers to 3 per pass (572 total over 26 paired passes, no buffer errors). Median gallery time including readback was 8.11 ms individually versus 2.77 ms batched across five runs. Different dimensions or reuse of the same program split a batch to avoid overwriting uniforms.
 - **Display:** animation requests follow Rune's display link rather than a fixed 16 ms delay. The six-second camera replay logged 360 Rune frames (median gap 16.667 ms, p95 16.711 ms). The physical panel supports 60 Hz only; 120 input events per second do not demonstrate 120 Hz presentation.
 - **Idle:** Home measured 0.014% over 35 seconds, with no frames or focus writes. The editor measured 0.0054% over 45 seconds with no frames or focus writes before the final CSS reuse change. The final editor runs received external input (2 and 140 events, 1 and 3 redraws respectively), so neither qualified as a static sample. Both stayed below 0.5% CPU.
@@ -158,15 +249,15 @@ On Apple M4, a native Play script with three linked frames, hover states, a form
 ### Native Play hover
 
 ```sh
-cargo test --locked -p sheet benchmarks::play_hover -- --ignored --exact --nocapture
+cargo test --locked -p compound-design benchmarks::play_hover -- --ignored --exact --nocapture
 ```
 
-Opens Play on a 96-card inventory screen and moves the pointer between 40 visible cards (8 warmups, 100 recorded moves per case; override with `SHEET_BENCH_SAMPLES`). `first_frame_us` times pointer dispatch through the next Rune CPU frame (including Sheet's normal poll); `through_transition_us` adds eight frames on a virtual 60 Hz clock for a 120 ms linear CSS transition and verifies hits and resulting colors. These measure CPU work, not display presentation latency.
+Opens Play on a 96-card inventory screen and moves the pointer between 40 visible cards (8 warmups, 100 recorded moves per case; override with `COMPOUND_DESIGN_BENCH_SAMPLES`). `first_frame_us` times pointer dispatch through the next Rune CPU frame (including Compound Design's normal poll); `through_transition_us` adds eight frames on a virtual 60 Hz clock for a 120 ms linear CSS transition and verifies hits and resulting colors. These measure CPU work, not display presentation latency.
 
 ### Shader player visibility (GPU)
 
 ```sh
-cargo test --release --locked -p sheet-shaders tests::bench_player_visibility -- --exact --ignored --nocapture
+cargo test --release --locked -p compound-design-shaders tests::bench_player_visibility -- --exact --ignored --nocapture
 ```
 
 Runs a 640 × 360 animated mesh gradient across three two-second windows (visible, hidden, restored) and counts pixel updates.
@@ -196,6 +287,6 @@ Client latency starts at scheduled send time (including client delay, which is a
 
 ```sh
 cargo test --workspace --locked
-cargo test --release --locked -p sheet-server play_and_mcp_latency -- --ignored --nocapture
-python3 scripts/mcp-load.py "$out/head/sheet-mcp" --writers --cycles 100 > "$out/writes.csv"
+cargo test --release --locked -p compound-design-server play_and_mcp_latency -- --ignored --nocapture
+python3 scripts/mcp-load.py "$out/head/compound-design-mcp" --writers --cycles 100 > "$out/writes.csv"
 ```

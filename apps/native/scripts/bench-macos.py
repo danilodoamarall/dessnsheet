@@ -1,4 +1,4 @@
-"""Exercise a real Sheet window against a disposable catalog. See docs/performance.md."""
+"""Exercise a real Compound Design window against a disposable catalog. See docs/performance.md."""
 
 import argparse
 import ctypes
@@ -42,7 +42,7 @@ def seed(binary, env):
             html += (f"<article{extra}><h2>Project {i} · {j:02d}</h2><p>Inventory "
                      f"<span>{7+j} units</span> remaining · आर्ट {i+j}</p></article>")
         html += "</main>"
-    design = tool(binary, env, "createDesign", name="Frame Bench")["id"]
+    design = tool(binary, env, "design", op="createDesign", name="Frame Bench")["id"]
     result = tool(binary, env, "writeHtml", designId=design, html=html)
     if len(result["rootIds"]) != 12:
         raise RuntimeError("Expected 12 independent frames")
@@ -62,7 +62,7 @@ def usage(pid):
     info = (ctypes.c_uint64 * 12)()
     lib = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
     if lib.proc_pid_rusage(pid, 0, ctypes.byref(info)) != 0:
-        raise OSError(ctypes.get_errno(), "Could not read Sheet's rusage_info_v0")
+        raise OSError(ctypes.get_errno(), "Could not read Compound Design's rusage_info_v0")
     timebase = (ctypes.c_uint32 * 2)()
     ctypes.CDLL("/usr/lib/libSystem.B.dylib").mach_timebase_info(ctypes.byref(timebase))
     return (info[2] + info[3]) * timebase[0] / timebase[1], info[5]
@@ -81,18 +81,18 @@ def measure(binary, env, data, scene, seconds):
         try:
             time.sleep(events[-1]["t"] + 7)
             if window.poll() is not None or not log.exists() or not log.stat().st_size:
-                raise RuntimeError("No frame log; build Sheet with --features rune/frame-profile")
+                raise RuntimeError("No frame log; build Compound Design with --features rune/frame-profile")
             rows = [json.loads(line) for line in log.read_text().splitlines()]
             if any(row.get("missed", {}).get("occluded") for row in rows):
-                raise RuntimeError("Sheet was occluded. Keep the test window visible and retry.")
+                raise RuntimeError("Compound Design was occluded. Keep the test window visible and retry.")
             if ("rune-script-done" not in console.read_text(errors="replace")
                     or rows[-1]["t"] - rows[0]["t"] < (events[-1]["t"] - .1) * 1e9):
-                raise RuntimeError("The replay did not draw to the end. Check that the screen is awake and Sheet is visible.")
-            with sqlite3.connect(f"file:{data}/sheet.db?mode=ro", uri=True) as db:
+                raise RuntimeError("The replay did not draw to the end. Check that the screen is awake and Compound Design is visible.")
+            with sqlite3.connect(f"file:{data}/compound-design.db?mode=ro", uri=True) as db:
                 def focus():
                     return db.execute("SELECT design_id, updated_at FROM editor_focus").fetchone()
                 first = focus()
-                if scene == "editor" and (not first or first[0] != env["SHEET_SCENE_DESIGN"]):
+                if scene == "editor" and (not first or first[0] != env["COMPOUND_DESIGN_SCENE_DESIGN"]):
                     raise RuntimeError("The fixture did not open in the editor")
                 cpu, wakes = usage(window.pid)
                 start = time.monotonic_ns()
@@ -139,8 +139,8 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         data = Path(folder)
         (data / "settings.json").write_text(json.dumps(dict(onboarded=True, automaticUpdates=False, theme="light")))
-        env = dict(os.environ, SHEET_DATA_DIR=folder, RUNE_DIRS_ROOT=str(data / "rune"), SHEET_MCP_ADDR="127.0.0.1:0")
-        env["SHEET_SCENE_DESIGN"] = seed(binary, env)
+        env = dict(os.environ, COMPOUND_DESIGN_DATA_DIR=folder, RUNE_DIRS_ROOT=str(data / "rune"), COMPOUND_DESIGN_MCP_ADDR="127.0.0.1:0")
+        env["COMPOUND_DESIGN_SCENE_DESIGN"] = seed(binary, env)
         scenes = [args.scene] if args.scene else ["editor", "home-light"]
         results = [measure(binary, env, data, scene, args.seconds) for scene in scenes]
         if not all(results):

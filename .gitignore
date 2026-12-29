@@ -1,8 +1,9 @@
 node_modules
 .DS_Store
 data/
-!/apps/native/crates/sheet-icons/data/
-!/apps/native/crates/sheet-shaders/data/
+!/apps/native/crates/compound-design-icons/data/
+!/apps/native/crates/compound-design-shaders/data/
+!/apps/native/crates/compound-design-kits/data/
 dist
 dist-ssr
 *.local
@@ -25,3 +26,7 @@ promo
 /target
 plans
 apps/native/target
+
+# Working folder of scripts/build-web.sh
+/apps/native/crates/compound-design-server/.web.*/
+extensions/browser-capture/release

@@ -1,0 +1,62 @@
+COMPOUND DESIGN 2.0.0    |    Piloto para Windows x64
+
+1   Abrir pela primeira vez
+
+Escolha “Extrair tudo” no ZIP. Mova a pasta inteira para um lugar permanente
+e abra “Compound Design.exe”. Mantenha “compound-design-mcp.exe” ao lado
+dele. Você pode fixar o aplicativo na barra de tarefas.
+
+O editor desktop funciona sem conta, Node.js, Rust ou terminal. Use Design
+para editar as camadas e Live para testar a tela. Os arquivos ficam neste
+computador. Para começar sem IA, crie um design em branco, use “Import HTML…”
+e selecione Painel.html nesta pasta. Clique no título ou em uma barra do gráfico
+para editar a camada. O exemplo usa dados fictícios.
+
+2   Pedir uma tela na IDE
+
+No Compound Design, abra Settings → Agents. Escolha Stdio e clique em
+Set up ao lado da IDE que você usa. Para uma conexão já existente, use
+Use stdio. Confira o caminho do programa e reinicie o agente da IDE.
+
+Cole PROMPT-IDE.txt na conversa. A IDE precisa oferecer um agente com MCP.
+O piloto não inclui créditos de IA. O provedor da IDE pode processar o que
+você enviar ao agente. Conecte somente agentes nos quais confia.
+
+Se você também usa a edição Dev, configure a IDE em uma edição por vez.
+Ambas usam a chave compound-design. Confira o design antes de pedir edições.
+
+3   Abrir no navegador do mesmo PC
+
+Com a janela do aplicativo aberta, clique em Pair. Copie o endereço local,
+abra-o no navegador deste computador e digite o código de uso único.
+O navegador pareado pode ler, editar e excluir designs da biblioteca.
+Para desfazer a conexão, abra Pair e clique em Remove ao lado do navegador.
+Não compartilhe o código. Use apenas em seu perfil pessoal.
+
+Para transformar uma página em camadas, a extensão opcional já está na
+pasta “Web Capture”. Abra CAPTURA-CHROME.txt nessa pasta e comece pelo
+passo 2. O botão Install do aplicativo também abre essas instruções.
+
+4   Mostrar o resultado a alguém
+
+Exporte um PNG para revisão ou HTML para uma demonstração. Endereços que
+começam com 127.0.0.1 valem só para o próprio PC. Links públicos, sincronização
+em nuvem e atualização automática não estão disponíveis neste piloto.
+
+5   Preservar seus arquivos
+
+A biblioteca fica em %APPDATA%\Compound Design. Antes de atualizar, encerre o
+aplicativo, o serviço em segundo plano e os agentes conectados. Copie a pasta
+inteira para um local seguro, incluindo banco de dados e imagens. Projetos
+vinculados a repositórios também precisam de uma cópia dos arquivos do projeto.
+A biblioteca antiga do Sheet não é importada automaticamente.
+
+Este é um piloto sem assinatura de editor reconhecida pelo Windows. Verifique
+a origem e compare o SHA-256 do ZIP com o fornecido pelo responsável. Se houver
+bloqueio no computador de trabalho, peça uma avaliação à TI. Mantenha as
+proteções do sistema ativas.
+
+Compound Design é um projeto independente, baseado em Sheet, de Deepanshu
+Mishra e colaboradores. O código original está em
+https://github.com/DeepanshuMishraa/sheet . Consulte LICENSE,
+LICENSE-paper-shaders e a pasta licenses para os créditos e as licenças.

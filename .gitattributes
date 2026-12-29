@@ -1,0 +1,8 @@
+*.sh text eol=lf
+# Embedded guide is parsed with LF delimiters on all platforms.
+skills/compound-design-guide/references/mcp-tools.md text eol=lf
+# JSX fixtures are embedded verbatim and tested with byte offsets.
+apps/native/crates/compound-design-jsx/fixtures/*.tsx text eol=lf
+# Rune looks up precompiled shaders by their exact WGSL bytes.
+apps/native/vendor/rune-fx-windows/**/*.wgsl text eol=lf
+apps/native/vendor/rune-fx-windows/**/*.dxbc binary

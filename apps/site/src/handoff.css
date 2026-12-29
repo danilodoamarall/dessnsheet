@@ -246,6 +246,7 @@
 }
 
 @media (max-width: 780px) {
+  .copy-key .copy-text { inset: auto 0 100% auto; }
   .handoff-stage { grid-template-columns: 100%; margin-top: 24px; border-radius: var(--radius-lg); }
   .button-source { padding-bottom: 18px; }
   .button-canvas { min-height: 304px; padding-bottom: 44px; }

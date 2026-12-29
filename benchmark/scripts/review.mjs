@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline/promises';
 import { attempts, save } from './attempts.mjs';
 import { digest } from './protocol.mjs';
 
-// Inspect the original Sheet document before editing it.
+// Inspect the original Compound Design document before editing it.
 export const checks = [
   'Did this attempt visibly change the intended blank document, confirmed in the editor?',
   'In the original target, one editable 1200 × 800 Signal frame with native layers and system fonts?',

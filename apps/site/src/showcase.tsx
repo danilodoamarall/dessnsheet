@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion, useSpring } from 'motion/react'
+import chromeStore from '../../native/apps/compound-design/icons/chrome-web-store.svg?inline'
+import { WEB_CAPTURE } from './download'
 import { Editor } from './editor'
+import { t } from './i18n'
 import { Icon, type IconName } from './icons'
 import type { Agent } from './marks'
 import { Sticker } from './sticker'
+import { SponsorButton } from './sponsor'
 import './editor.css'
 
 const scenes = [
@@ -13,11 +17,11 @@ const scenes = [
   },
   {
     id: 'Review', icon: 'comment',
-    text: 'Drag the divider to compare the summer cover with the winter draft.',
+    text: 'Drag the divider to compare the summer cover with the winter one.',
   },
   {
     id: 'History', icon: 'history',
-    text: 'Pick a saved cover to revisit it without losing your later edits.',
+    text: 'Pick a commit to see the cover as it was.',
   },
   {
     id: 'Play', icon: 'play',
@@ -52,13 +56,14 @@ function Hero({ children }: { children: ReactNode }) {
       }}
       onPointerLeave={() => { x.set(0); y.set(0) }}
     >
+      {(import.meta.env.DEV || ['sponsors', 'sponsors-live'].includes(import.meta.env.MODE)) && <SponsorButton />}
       <h1 id="site-heading">
-        <span>Design<Sticker name="pointer">
+        <span>{t('Design#hero')}<Sticker name="pointer">
           <svg className="click-lines" viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
             <path d="M10 18 2 13M19 11 17 2M30 14 36 7" />
           </svg>
-        </Sticker> with your</span>{' '}
-        <span>coding agent.<Sticker name="chat">
+        </Sticker>{t(' with your#hero')}</span>{' '}
+        <span>{t('coding agent.#hero')}<Sticker name="chat">
           <span ref={face} className="eyes">
             <motion.span className="eyes" style={{ x, y }}>
               <img src="/art/stickers/eye.webp" alt="" /><img src="/art/stickers/eye.webp" alt="" />
@@ -67,10 +72,9 @@ function Hero({ children }: { children: ReactNode }) {
         </Sticker></span>
       </h1>
       <p className="intro">
-        Compound Design is an open-source canvas for designing interfaces. Ask your agent for a layout, then edit every layer by hand.
+        {t('Compound Design is an open-source canvas for designing interfaces. Ask your agent for a layout, then edit every layer by hand.')}
       </p>
       <div className="actions">{children}</div>
-      <p className="download-hint">Desktop app for Windows and Linux. Choose your system to see available builds.</p>
     </div>
   )
 }
@@ -125,30 +129,30 @@ export function Showcase({ download, agent }: { download: ReactNode; agent: Agen
       <div className="sky" aria-hidden="true" />
       <Hero>
         {download}
-        <button className="button secondary" onClick={watch}>
-          <Icon name={playing ? 'stop' : 'play'} />
-          {playing ? 'Stop tour' : reduce ? 'Try the editor' : <>Play tour <span className="tour-length">0:24</span></>}
-        </button>
+        <a className="button secondary" href={WEB_CAPTURE}>
+          <img src={chromeStore} width="22" height="22" alt="" />
+          {t('Chrome extension')}
+        </a>
       </Hero>
       <figure
         id="demo"
         ref={stage}
         tabIndex={-1}
-        aria-label="Interactive Compound Design preview"
+        aria-label={t('Interactive Compound Design preview')}
         onKeyDown={(event) => {
           if (event.key === 'Escape') select('Design')
         }}
       >
         <Editor scene={scene} select={select} playing={live} agent={agent} />
         <figcaption>
-          <div className="chapters" role="group" aria-label="Explore Compound Design">
+          <div className="chapters" role="group" aria-label={t('Explore Compound Design')}>
             {scenes.map(({ id, icon }) => (
               <button
                 key={id}
                 onClick={() => select(id)}
                 aria-pressed={id === scene}
               >
-                <Icon name={icon} />{id}
+                <Icon name={icon} />{t(id)}
                 {id === scene && (
                   <motion.span
                     className="chapter-chip"
@@ -163,14 +167,14 @@ export function Showcase({ download, agent }: { download: ReactNode; agent: Agen
             {!reduce && (
               <button
                 className="replay"
-                aria-label={playing ? 'Stop tour' : 'Replay tour'}
+                aria-label={t(playing ? 'Stop tour' : 'Replay tour')}
                 onClick={watch}
               >
                 <Icon name={playing ? 'stop' : 'reset'} />
               </button>
             )}
           </div>
-          <p aria-live={live ? 'off' : 'polite'}><span key={scene}>{scenes[active].text}</span></p>
+          <p aria-live={live ? 'off' : 'polite'}><span key={scene}>{t(scenes[active].text)}</span></p>
         </figcaption>
       </figure>
     </section>

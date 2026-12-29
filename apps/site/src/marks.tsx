@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import type { Platform } from './download'
 import claude from './marks/claude.svg?inline'
-import codex from '../../native/apps/sheet/icons/agents/codex.svg?inline'
-import cursor from '../../native/apps/sheet/icons/agents/cursor.svg?inline'
-import copilot from '../../native/apps/sheet/icons/agents/github-copilot.svg?inline'
-import opencode from '../../native/apps/sheet/icons/agents/opencode.svg?inline'
-import pi from '../../native/apps/sheet/icons/agents/color/pi.svg?inline'
-import vscode from '../../native/apps/sheet/icons/agents/vscode.svg?inline'
-import antigravity from '../../native/apps/sheet/icons/agents/color/antigravity.svg?inline'
-import claudeColor from '../../native/apps/sheet/icons/agents/color/claude-code.svg?inline'
-import codexColor from '../../native/apps/sheet/icons/agents/color/codex.svg?inline'
-import vscodeColor from '../../native/apps/sheet/icons/agents/color/vscode.svg?inline'
+import codex from '../../native/apps/compound-design/icons/agents/codex.svg?inline'
+import grokBuild from '../../native/apps/compound-design/icons/agents/grok-build.svg?inline'
+import copilot from '../../native/apps/compound-design/icons/agents/github-copilot.svg?inline'
+import opencode from '../../native/apps/compound-design/icons/agents/opencode.svg?inline'
+import pi from '../../native/apps/compound-design/icons/agents/color/pi.svg?inline'
+import primeAgent from '../../native/apps/compound-design/icons/agents/prime-agent.svg?inline'
+import vscode from '../../native/apps/compound-design/icons/agents/vscode.svg?inline'
+import antigravity from '../../native/apps/compound-design/icons/agents/color/antigravity.svg?inline'
+import claudeColor from '../../native/apps/compound-design/icons/agents/color/claude-code.svg?inline'
+import codexColor from '../../native/apps/compound-design/icons/agents/color/codex.svg?inline'
+import vscodeColor from '../../native/apps/compound-design/icons/agents/color/vscode.svg?inline'
 import './marks.css'
 
 /** The Apple mark, at its own tall aspect ratio. */
@@ -59,10 +60,11 @@ const agents = {
   'GitHub Copilot': copilot,
   Codex: codex,
   'Claude Code': claude,
-  Cursor: cursor,
+  'Grok Build': grokBuild,
   OpenCode: opencode,
   Antigravity: antigravity,
   Pi: pi,
+  'Prime Agent': primeAgent,
 }
 
 export type Agent = keyof typeof agents

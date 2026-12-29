@@ -1,0 +1,30 @@
+<style>
+:root { --ink:#152932; --muted:#536975; --rule:#d6dfdf; --accent:#076c61; }
+.frame{background:#fafcfb;color:var(--ink);font-family:Inter,Arial,sans-serif;font-size:16px}
+.row{display:flex;align-items:center}.between{justify-content:space-between}
+.top{padding:0 48px;height:68px;background:#122e33;color:white}
+.brand{font-size:20px;font-weight:700}.muted{color:var(--muted)}
+.body{padding:34px 48px 20px}.mainTitle{width:540px;flex-shrink:0;white-space:nowrap;font-weight:650;letter-spacing:-1px;font-size:36px;line-height:44px}
+.summary{margin-top:30px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;box-sizing:border-box;height:285px;padding:26px 0}
+.focus{width:345px;border-right:1px solid var(--rule);padding:4px 39px 0 0}.number{font-size:78px;line-height:94px;font-weight:650;letter-spacing:-3px;color:var(--accent)}
+.bar{height:10px;background:#dce8e5;border-radius:4px;margin:15px 0 14px}.barFill{width:75%;height:10px;background:#088776;border-radius:4px}
+.plot{flex:1;padding:3px 0 0 42px}.chart{display:flex;align-items:flex-end;height:181px;justify-content:space-between}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px}
+.block{width:34px;background:#8ccbc0;border-radius:5px 5px 0 0}
+.tableTitle{font-size:21px;font-weight:650;margin:25px 0 12px}.head{height:35px;font-size:13px;color:var(--muted)}
+.task{height:54px;border-top:1px solid var(--rule);font-size:15px}
+.what{width:42%;font-weight:550}.who{width:24%}.date{width:14%}.state{width:20%;display:flex;align-items:center;gap:9px}
+.footer{font-size:12px;margin-top:20px;color:var(--muted)}
+</style>
+<main class="frame" data-name="Entregas da equipe" style="width:1120px;height:800px">
+<header class="row top between" data-name="Equipe"><div class="row" style="gap:13px"><div style="width:14px;height:14px;border-radius:3px;background:#7fe3ca"></div><div class="brand">Produto</div><div style="color:#aad0ce;margin-left:15px">Design e engenharia</div></div><div style="font-size:14px;color:#cde3df">Ciclo 24</div></header>
+<section class="body">
+<div class="row between"><div class="mainTitle" data-name="Título">Entregas do mês</div><div class="muted">2 a 13 de novembro</div></div>
+<div class="summary" data-name="Resumo das entregas"><div class="focus"><div style="font-size:17px;font-weight:600">Progresso do ciclo</div>
+<div class="row" style="gap:14px"><div class="number">75%</div></div><div style="font-weight:600">24 de 32 entregas concluídas</div><div class="bar"><div class="barFill"></div></div><div class="muted" style="font-size:14px">Faltam 8 entregas para concluir o ciclo.</div></div>
+<div class="plot" data-name="Entregas por dia"><div class="row between"><div style="font-weight:600;font-size:17px">Concluídas por dia</div><div class="muted" style="font-size:14px">Novembro</div></div>
+<div class="chart"><div class="col" data-name="Dia 02"><div style="font-weight:600">2</div><div class="block" style="height:58px;background:#8ccbc0"></div><div class="muted">02</div></div><div class="col" data-name="Dia 03"><div style="font-weight:600">4</div><div class="block" style="height:116px;background:#8ccbc0"></div><div class="muted">03</div></div><div class="col" data-name="Dia 04"><div style="font-weight:600">2</div><div class="block" style="height:58px;background:#8ccbc0"></div><div class="muted">04</div></div><div class="col" data-name="Dia 05"><div style="font-weight:600">3</div><div class="block" style="height:87px;background:#8ccbc0"></div><div class="muted">05</div></div><div class="col" data-name="Dia 06"><div style="font-weight:600">1</div><div class="block" style="height:29px;background:#8ccbc0"></div><div class="muted">06</div></div><div class="col" data-name="Dia 09"><div style="font-weight:600">2</div><div class="block" style="height:58px;background:#8ccbc0"></div><div class="muted">09</div></div><div class="col" data-name="Dia 10"><div style="font-weight:600">3</div><div class="block" style="height:87px;background:#8ccbc0"></div><div class="muted">10</div></div><div class="col" data-name="Dia 11"><div style="font-weight:600">1</div><div class="block" style="height:29px;background:#8ccbc0"></div><div class="muted">11</div></div><div class="col" data-name="Dia 12"><div style="font-weight:600">2</div><div class="block" style="height:58px;background:#8ccbc0"></div><div class="muted">12</div></div><div class="col" data-name="Dia 13"><div style="font-weight:600">4</div><div class="block" style="height:116px;background:#076c61"></div><div class="muted">13</div></div></div></div></div>
+<div class="tableTitle">Próximas entregas</div>
+<div class="row head"><div class="what">Atividade</div><div class="who">Responsável</div><div class="date">Prazo</div><div class="state">Situação</div></div>
+<div class="row task" data-name="Revisar navegação do aplicativo"><div class="what">Revisar navegação do aplicativo</div><div class="who">Lia Ramos</div><div class="date">Hoje</div><div class="state" style="color:#b56023"><div style="width:7px;height:7px;border-radius:4px;background:#b56023"></div>Em revisão</div></div><div class="row task" data-name="Finalizar biblioteca de ícones"><div class="what">Finalizar biblioteca de ícones</div><div class="who">Caio Reis</div><div class="date">Amanhã</div><div class="state" style="color:#2757ac"><div style="width:7px;height:7px;border-radius:4px;background:#2757ac"></div>Em andamento</div></div><div class="row task" data-name="Validar a tela de pagamentos"><div class="what">Validar a tela de pagamentos</div><div class="who">Sara Lima</div><div class="date">16 nov</div><div class="state" style="color:#2757ac"><div style="width:7px;height:7px;border-radius:4px;background:#2757ac"></div>Em andamento</div></div>
+<div class="row between footer"><div>Dados de demonstração</div><div>Compound Design</div></div></section></main>

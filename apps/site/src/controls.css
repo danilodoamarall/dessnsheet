@@ -17,7 +17,19 @@
   --cap-color: #2d2d2d;
 }
 
-.primary, .mini-primary, .export-panel .copy-button {
+.button.primary {
+  --cap-face: linear-gradient(#ffffff59, #ffffff0f 19%, transparent 42%, #003fb72b),
+    linear-gradient(#235dff, #005af4);
+  --cap-edge: inset 0 1.5px 1px #ffffffa6, inset 0 0 0 1px #ffffff38,
+    inset 0 -1px 1px #00249147, 0 0 0 1px #013dab66, 0 4px 10px -3px #085dff55;
+  border-radius: 14px;
+  background-color: #0757f8;
+  color: white;
+  font-weight: 650;
+  text-shadow: 0 1px 1px #0030804d;
+}
+
+.mini-primary, .export-panel .copy-button {
   --cap-face: var(--action-face);
   --cap-edge: var(--action-edge);
 }
@@ -62,3 +74,14 @@
   transition-duration: 80ms;
 }
 .picker[aria-expanded=true] { transform: none; }
+
+.language { margin: 0 -6px 0 -10px; background-color: var(--hero-surface); color: var(--hero-ink); backdrop-filter: blur(14px); }
+.language .glyph { margin: 0; color: inherit; transition: none; }
+.language > .glyph:last-child { display: none; }
+.language[aria-expanded=true] > .glyph { transform: none; }
+.language + .picker-list { width: 168px; }
+.language + .picker-list [role=option] { min-height: 38px; font-size: .875rem; }
+
+@media (max-width: 680px) {
+  .language { margin: 0; width: 34px; height: 34px; font-size: 1.0625rem; }
+}

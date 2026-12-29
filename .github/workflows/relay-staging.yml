@@ -1,0 +1,148 @@
+name: Validate and optionally deploy the staging relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to relay-staging after all checks pass (default branch only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  web:
+    uses: ./.github/workflows/embedded-editor.yml
+
+  verify:
+    needs: web
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    outputs:
+      assets: ${{ steps.assets.outputs.artifact-id }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.2"
+      - uses: ./.github/actions/setup-native
+        with:
+          cache-key: native-ci-v1
+          save-cache: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.web.outputs.artifact-id || 'missing' }}
+          path: ${{ runner.temp }}/web-editor
+      - name: Embed this revision's editor and export a clean asset tree
+        working-directory: apps/native
+        run: |
+          dest=crates/compound-design-server/web
+          mkdir -p "$dest"
+          for file in app.js.gz app.wasm.br index.html; do
+            test -s "$RUNNER_TEMP/web-editor/$file"
+            cp "$RUNNER_TEMP/web-editor/$file" "$dest/$file"
+          done
+          rm -rf -- ../web/dist
+          cargo run --locked -p compound-design-server --example web_assets
+          for file in app.js.gz app.wasm.br index.html; do
+            cmp "$RUNNER_TEMP/web-editor/$file" "../web/dist/$file"
+          done
+      - name: Install the locked Wrangler CLI
+        working-directory: apps/site
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check the staging bundle without uploading
+        working-directory: apps/web
+        run: ../site/node_modules/.bin/wrangler deploy --env staging --dry-run
+      - name: Build the loopback-only desktop fixture
+        working-directory: apps/native
+        env:
+          COMPOUND_DESIGN_LOCAL_RELAY: "1"
+        run: cargo build --locked -p compound-design-server --example check_relay
+      - name: Test the local Worker and native pairing through revocation
+        timeout-minutes: 10
+        run: |
+          cd apps/web
+          setsid ../site/node_modules/.bin/wrangler dev --env local --local \
+            --ip 127.0.0.1 --port 8790 --persist-to "$RUNNER_TEMP/relay-local" &
+          pid=$!
+          stop_worker() {
+            kill -TERM -- "-$pid" 2>/dev/null || true
+            wait "$pid" || true
+          }
+          trap stop_worker EXIT
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused --max-time 5 \
+            http://127.0.0.1:8790/ -o /dev/null
+          kill -0 "$pid"
+          bun test --timeout 12000 --reporter=junit --reporter-outfile="$RUNNER_TEMP/relay-tests.xml" \
+            worker.test.mjs sync.test.mjs
+          python3 - "$RUNNER_TEMP/relay-tests.xml" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          if len(cases) < 35 or any(c.find("skipped") is not None for c in cases):
+              sys.exit("Expected at least 35 relay tests with none skipped")
+          PY
+          cd ../..
+          node tools/check-relay.mjs
+      - name: Pass only the validated static assets to the deployment job
+        if: inputs.deploy && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        id: assets
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: relay-assets-${{ github.run_attempt }}
+          path: apps/web/dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  deploy:
+    needs: verify
+    if: inputs.deploy && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    environment: relay-staging
+    concurrency: relay-staging
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the locked Wrangler CLI and clear any stale assets
+        run: |
+          npm ci --prefix apps/site --ignore-scripts --no-audit --no-fund
+          rm -rf -- apps/web/dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.verify.outputs.assets || 'missing' }}
+          path: apps/web/dist
+      - name: Deploy only to staging
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Missing relay-staging API token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing relay-staging account ID}"
+          test -s dist/index.html && test -s dist/app.wasm.br && test -s dist/app.js.gz || exit 1
+          ../site/node_modules/.bin/wrangler deploy --env staging

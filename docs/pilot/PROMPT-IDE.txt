@@ -1,0 +1,22 @@
+Quero criar minha primeira tela editável no Compound Design 2.0.
+
+Confirme que o servidor MCP “compound-design” está conectado nesta IDE.
+Se não estiver, me oriente a abrir o Compound Design, entrar em Settings →
+Agents, escolher Stdio, usar Set up para esta IDE e reiniciar o agente.
+Aguarde a conexão antes de criar a tela. Não altere configurações de outras
+IDEs, não use o servidor da edição Dev e não instale dependências extras.
+
+Use o MCP do Compound Design e a biblioteca local. Confira a conexão com
+context (op listDesigns). Crie um design novo com design (op createDesign)
+chamado “Painel de entregas”. Preserve todos os documentos existentes.
+Com writeHtml, use a revisão atual para montar uma tela de 1440 × 960 px
+com camadas editáveis, em português do Brasil. Use apenas dados fictícios.
+
+A tela deve mostrar as entregas de uma equipe. Quero navegação lateral,
+um seletor de período, três indicadores, um gráfico semanal e uma tabela
+de projetos com responsável, prazo e situação. Dê nomes claros às camadas.
+Use Design para a edição e deixe pelo menos um filtro funcional em Live.
+
+Confira o resultado com getWebScreenshot, corrija cortes e sobreposições e
+verifique se a edição ficou salva. Ao terminar, diga como abrir o documento,
+testar a interação e exportar um PNG. Mantenha tudo local e não publique links.

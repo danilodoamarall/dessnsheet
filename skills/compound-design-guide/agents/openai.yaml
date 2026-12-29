@@ -1,0 +1,11 @@
+interface:
+  display_name: "Compound Design Guide"
+  short_description: "Design and refine editable screens on the Compound Design canvas"
+  default_prompt: "Use $compound-design-design-guide to work in the intended Compound Design design. Match the brief and existing visual language, keep layers editable, inspect the rendered frame, and refine any visible issues before handoff."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "compound-design"
+      description: "Compound Design web-native design MCP server"
+      transport: "streamable_http"
+      url: "http://127.0.0.1:4200/mcp"

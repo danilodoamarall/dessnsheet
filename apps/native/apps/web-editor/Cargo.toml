@@ -1,0 +1,14 @@
+[package]
+name = "compound-design-web-editor"
+description = "The web version: the desktop app in a browser."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+compound-design = { path = "../compound-design" }
+wasm-bindgen = "0.2"

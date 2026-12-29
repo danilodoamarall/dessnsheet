@@ -1,34 +1,22 @@
 name: Release
 
-# Pushing a `vX.Y.Z` tag (or running workflow_dispatch) releases Compound Design:
+# Pushing a `vX.Y.Z` tag releases Compound Design:
 #   1. verify  - the tag must equal the workspace version in apps/native/Cargo.toml and Cargo.lock
-#   2. build   - selected platforms build and package in parallel (fail-fast: false)
-#   3. publish - creates or updates the GitHub release with the built artifacts
-#   4. homebrew - upstream-only guard (skipped on forks)
+#   2. web     - build the browser editor from the tag, which every app then embeds
+#   3. build   - macOS arm64, macOS x64, Windows x64 and Linux x64 build and package in parallel
+#   4. publish - create the GitHub release with the expected files from all four builds
+# The release only appears once all four builds succeed, so the website and the updater
+# never see a partial release. Asset names are fixed; the website and updater link to them.
 
 on:
+  # For a manual retry, select an existing vX.Y.Z tag, never a branch.
+  workflow_dispatch:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag to build and publish (e.g. v1.0.2; blank uses v<Cargo.toml version>)"
-        required: false
-        type: string
-        default: ""
-      platforms:
-        description: "Platforms to build"
-        required: false
-        type: choice
-        default: "windows-linux"
-        options:
-          - windows-linux
-          - all
-          - macos-only
 
 concurrency:
-  group: release-${{ inputs.tag || github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -36,16 +24,15 @@ permissions:
 
 jobs:
   verify:
+    if: startsWith(github.ref, 'refs/tags/v')
     name: Verify version
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
-      platforms: ${{ steps.version.outputs.platforms }}
-      matrix: ${{ steps.version.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -56,67 +43,72 @@ jobs:
       - name: Match the tag against the app version
         id: version
         env:
-          EVENT: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_TAG: ${{ inputs.tag }}
-          INPUT_PLATFORMS: ${{ inputs.platforms }}
+          TAG: ${{ github.ref_name }}
         run: |
           version=$(perl -0ne 'print $1 if /\[workspace\.package\][^\[]*?^version = "([^"]+)"/ms' apps/native/Cargo.toml)
           if [[ -z "$version" ]]; then
             echo "::error file=apps/native/Cargo.toml::No version under [workspace.package]"
             exit 1
           fi
-          if [[ "$EVENT" == "workflow_dispatch" ]]; then
-            TAG="${INPUT_TAG:-v$version}"
-            PLATFORMS="${INPUT_PLATFORMS:-windows-linux}"
-          else
-            TAG="$REF_NAME"
-            PLATFORMS="all"
-          fi
           if [[ "$TAG" != "v$version" ]]; then
             echo "::error file=apps/native/Cargo.toml::Tag $TAG does not match the app version $version. Set [workspace.package] version to ${TAG#v}, run cargo update --workspace, commit, then tag again."
             exit 1
           fi
-          stale=$(V="$version" perl -0ne 'while (/^name = "(sheet(?:-[a-z]+)?)"\nversion = "([^"]+)"/mg) { print "$1 $2\n" if $2 ne $ENV{V} }' apps/native/Cargo.lock)
+          stale=$(V="$version" perl -0ne 'while (/^name = "(compound-design(?:-[a-z]+)*)"\nversion = "([^"]+)"/mg) { print "$1 $2\n" if $2 ne $ENV{V} }' apps/native/Cargo.lock)
           if [[ -n "$stale" ]]; then
-            echo "::error file=apps/native/Cargo.lock::Cargo.lock still has older Sheet crate versions; run cargo update --workspace and commit:"
+            echo "::error file=apps/native/Cargo.lock::Cargo.lock still has older Compound Design crate versions; run cargo update --workspace and commit:"
             echo "$stale"
             exit 1
           fi
-          case "$PLATFORMS" in
-            windows-linux)
-              matrix='[{"name":"Windows x64","os":"windows-latest","artifact":"windows-x64"},{"name":"Linux x64","os":"ubuntu-22.04","artifact":"linux-x64"}]' ;;
-            macos-only)
-              matrix='[{"name":"macOS arm64","os":"macos-latest","artifact":"macos-arm64"},{"name":"macOS x64","os":"macos-latest","target":"x86_64-apple-darwin","artifact":"macos-x64"}]' ;;
-            all)
-              matrix='[{"name":"macOS arm64","os":"macos-latest","artifact":"macos-arm64"},{"name":"macOS x64","os":"macos-latest","target":"x86_64-apple-darwin","artifact":"macos-x64"},{"name":"Windows x64","os":"windows-latest","artifact":"windows-x64"},{"name":"Linux x64","os":"ubuntu-22.04","artifact":"linux-x64"}]' ;;
-            *)
-              echo "::error::Unknown platforms option: $PLATFORMS"
-              exit 1 ;;
-          esac
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "platforms=$PLATFORMS" >> "$GITHUB_OUTPUT"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          echo "Releasing Compound Design $version ($PLATFORMS)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Releasing Compound Design $version" >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    needs: verify
+    uses: ./.github/workflows/embedded-editor.yml
 
   build:
     name: Build · ${{ matrix.name }}
-    needs: verify
+    needs: [verify, web]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # GitHub combines nonempty matrix outputs. Each build reports only its own upload.
+    outputs:
+      macos-arm64: ${{ matrix.artifact == 'macos-arm64' && steps.upload.outputs.artifact-id || '' }}
+      macos-x64: ${{ matrix.artifact == 'macos-x64' && steps.upload.outputs.artifact-id || '' }}
+      windows-x64: ${{ matrix.artifact == 'windows-x64' && steps.upload.outputs.artifact-id || '' }}
+      linux-x64: ${{ matrix.artifact == 'linux-x64' && steps.upload.outputs.artifact-id || '' }}
     strategy:
-      # Keep healthy platform builds running even if macOS runners hit queue limits.
+      # Preserve diagnostics from every platform. Publishing still requires all four.
       fail-fast: false
       matrix:
-        include: ${{ fromJson(needs.verify.outputs.matrix) }}
+        include:
+          - name: macOS arm64
+            os: macos-latest
+            artifact: macos-arm64
+          # Cross-compiled on Apple silicon, so it needs no Intel runner.
+          - name: macOS x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            artifact: macos-x64
+          - name: Windows x64
+            os: windows-latest
+            artifact: windows-x64
+          - name: Linux x64
+            os: ubuntu-22.04
+            artifact: linux-x64
     defaults:
       run:
         shell: bash
     env:
       VERSION: ${{ needs.verify.outputs.version }}
+      COMPOUND_DESIGN_RELAY_HOST: ${{ vars.COMPOUND_DESIGN_RELAY_HOST }}
+      COMPOUND_DESIGN_UPDATE_PUBLIC_KEY: ${{ vars.COMPOUND_DESIGN_UPDATE_PUBLIC_KEY }}
     steps:
-      - uses: actions/checkout@v6
+      - name: Require the fork update public key
+        run: test -n "$COMPOUND_DESIGN_UPDATE_PUBLIC_KEY"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
@@ -124,18 +116,36 @@ jobs:
         with:
           target: ${{ matrix.target }}
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          # An empty input would download every artifact in the run.
+          artifact-ids: ${{ needs.web.outputs.artifact-id || 'missing' }}
+          path: ${{ runner.temp }}/web-editor
+
+      # Only replace these three files. A missing file must fail the build, not use a stale copy.
+      - name: Embed the freshly built editor
+        shell: bash
+        working-directory: .
+        run: |
+          destination=apps/native/crates/compound-design-server/web
+          mkdir -p "$destination"
+          cp "$RUNNER_TEMP/web-editor"/{app.js.gz,app.wasm.br,index.html} "$destination/"
+
       - name: Build
         working-directory: apps/native
         run: |
-          # macOS and Linux ship `sheet-mcp` as a launcher for `sheet mcp`: one copy of the
+          # macOS and Linux ship `compound-design-mcp` as a launcher for `compound-design mcp`: one copy of the
           # engine. Windows has no exec, so it keeps the standalone server.
           case "$RUNNER_OS" in
-            Windows) cargo build --locked --release -p sheet -p sheet-server ;;
+            Windows) cargo build --locked --release -p compound-design -p compound-design-server -p compound-design-updates --bins --example package-updates ;;
             macOS)
-              # Only the arm64 job signs updates, so only it needs package-macos.
-              cargo build --locked --release --bin sheet --bin sheet-mcp-launcher \
-                ${{ !matrix.target && '--example package-macos' || '' }} ;;
-            Linux)   cargo build --locked --release --bin sheet --bin sheet-mcp-launcher ;;
+              cargo build --locked --release --bin compound-design --bin compound-design-mcp-launcher \
+                ${{ !matrix.target && '--example package-updates' || '' }}
+              # This runs on the runner, whichever Mac the app is for.
+              if [[ -n "${CARGO_BUILD_TARGET:-}" ]]; then
+                cargo build --locked --release -p compound-design-updates --example package-updates --target aarch64-apple-darwin
+              fi ;;
+            Linux)   cargo build --locked --release --bin compound-design --bin compound-design-mcp-launcher --example package-updates ;;
           esac
 
       - name: Package
@@ -149,7 +159,7 @@ jobs:
               codesign --verify --strict --deep "Compound Design.app"
               if [[ "${CARGO_BUILD_TARGET:-}" == x86_64-apple-darwin ]]; then
                 lipo "Compound Design.app/Contents/MacOS/Compound Design" -verify_arch x86_64
-                lipo "Compound Design.app/Contents/MacOS/sheet-mcp" -verify_arch x86_64
+                lipo "Compound Design.app/Contents/MacOS/compound-design-mcp" -verify_arch x86_64
                 mv Compound-Design.dmg "$GITHUB_WORKSPACE/out/Compound-Design-macos-x64.dmg"
                 exit 0
               fi
@@ -157,47 +167,47 @@ jobs:
               ;;
             Windows)
               mkdir -p "dist/Compound Design"
-              cp apps/native/target/release/sheet.exe "dist/Compound Design/Compound Design.exe"
-              cp apps/native/target/release/sheet-mcp.exe "dist/Compound Design/"
+              cp apps/native/target/release/compound-design.exe "dist/Compound Design/Compound Design.exe"
+              cp apps/native/target/release/compound-design-mcp.exe "dist/Compound Design"/
               # Windows doesn't include this DLL; needing it stops Compound Design before it starts (#34).
               if grep -aiq 'vcruntime140' "dist/Compound Design"/*.exe; then
                 echo "::error::A Windows binary needs the Visual C++ Redistributable. Check crt-static in apps/native/.cargo/config.toml."
                 exit 1
               fi
               bash apps/native/scripts/package-licenses.sh "dist/Compound Design"
+              bash apps/native/scripts/list-files.sh "dist/Compound Design"
               (cd dist && 7z a -bd -mx=3 -mmt=on ../out/Compound-Design-windows-x64.zip "Compound Design")
               ;;
             Linux)
-              mkdir -p "dist/Compound Design"
-              cp apps/native/target/release/sheet "dist/Compound Design/"
-              cp apps/native/target/release/sheet-mcp-launcher "dist/Compound Design/sheet-mcp"
-              cp apps/native/apps/sheet/icons/icon.png "dist/Compound Design/compound-design.png"
-              cp -R apps/native/apps/sheet/icons/linux "dist/Compound Design/icons"
-              install -m755 apps/native/scripts/install-linux-desktop.sh "dist/Compound Design/install-desktop.sh"
-              bash apps/native/scripts/package-licenses.sh "dist/Compound Design"
+              apps/native/scripts/package-linux.sh apps/native/target/release "dist/Compound Design"
               tar -C dist -cf - "Compound Design" | pigz -3 > out/Compound-Design-linux-x64.tar.gz
               ;;
           esac
 
-      - name: Sign macOS updates
-        if: runner.os == 'macOS' && !matrix.target
-        working-directory: apps/native/target
+      - name: Sign in-app updates
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          BUILD: ${{ matrix.artifact }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.COMPOUND_DESIGN_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.COMPOUND_DESIGN_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          cd bundle
-          cp Compound-Design.dmg Compound-Design-macos-arm64.dmg
-          if [[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
-            ../release/examples/package-macos .
-            mv Compound-Design.dmg Compound-Design-macos-arm64.dmg Compound-Design-macos-arm64.tar.zst Compound-Design_aarch64.app.tar.gz compound-design-macos.json latest.json \
-              "$GITHUB_WORKSPACE/out/"
-          else
-            echo "::notice::TAURI_SIGNING_PRIVATE_KEY not configured; publishing unsigned macOS DMG artifacts only."
-            mv Compound-Design.dmg Compound-Design-macos-arm64.dmg "$GITHUB_WORKSPACE/out/"
+          target=apps/native/target
+          case "$BUILD" in
+            macos-arm64) dir=$target/bundle ;;
+            macos-x64)   dir=$target/bundle; target=$target/aarch64-apple-darwin ;;
+            *)           dir=dist ;;
+          esac
+          "$target/release/examples/package-updates" "$BUILD" "$dir"
+          cd "$dir"
+          if [[ "$BUILD" != macos-arm64 ]]; then
+            mv "Compound-Design-$BUILD.tar.zst" "compound-design-$BUILD.json" "$GITHUB_WORKSPACE/out/"
+            exit 0
           fi
+          cp Compound-Design.dmg Compound-Design-macos-arm64.dmg
+          mv Compound-Design.dmg Compound-Design-macos-arm64.dmg Compound-Design-macos-arm64.tar.zst Compound-Design_aarch64.app.tar.gz compound-design-macos.json latest.json \
+            "$GITHUB_WORKSPACE/out/"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        id: upload
         with:
           name: ${{ matrix.artifact }}
           path: out/*
@@ -213,13 +223,14 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-    outputs:
-      latest: ${{ steps.release.outputs.latest }}
-      dmg_sha256: ${{ steps.release.outputs.dmg_sha256 }}
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: assets
+          # Another job can upload files with platform-like names. Only trust the build jobs' IDs.
+          artifact-ids: >-
+            ${{ needs.build.outputs.macos-arm64 }},${{ needs.build.outputs.macos-x64 }},
+            ${{ needs.build.outputs.windows-x64 }},${{ needs.build.outputs.linux-x64 }}
           merge-multiple: true
 
       - name: Create the release
@@ -229,13 +240,23 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.verify.outputs.tag }}
           VERSION: ${{ needs.verify.outputs.version }}
-          PLATFORMS: ${{ needs.verify.outputs.platforms }}
         run: |
-          ls -lh assets
-          if [[ -f assets/Compound-Design-macos-arm64.dmg ]]; then
-            digest=$(sha256sum assets/Compound-Design-macos-arm64.dmg)
-            echo "dmg_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
-          fi
+          # The download action only warns if some IDs are missing. Require the complete release
+          # before creating or touching a draft, and never publish extra files.
+          assets=(
+            assets/Compound-Design.dmg assets/Compound-Design-macos-arm64.dmg assets/Compound-Design-macos-arm64.tar.zst
+            assets/Compound-Design_aarch64.app.tar.gz assets/compound-design-macos.json assets/latest.json
+            assets/Compound-Design-macos-x64.dmg assets/Compound-Design-macos-x64.tar.zst assets/compound-design-macos-x64.json
+            assets/Compound-Design-windows-x64.zip assets/Compound-Design-windows-x64.tar.zst assets/compound-design-windows-x64.json
+            assets/Compound-Design-linux-x64.tar.gz assets/Compound-Design-linux-x64.tar.zst assets/compound-design-linux-x64.json
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -f "$asset" || ! -s "$asset" ]]; then
+              echo "::error::Missing or empty release asset $asset"
+              exit 1
+            fi
+          done
+          ls -lh "${assets[@]}"
           # Only the highest version becomes Latest; the website and the updater read it.
           latest=true
           current=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
@@ -245,64 +266,13 @@ jobs:
           draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo missing)
           case "$draft" in
             missing)
-              gh release create "$TAG" assets/* --verify-tag --title "Compound Design $VERSION" --generate-notes --latest="$latest" ;;
+              gh release create "$TAG" "${assets[@]}" --verify-tag --title "Compound Design $VERSION" --generate-notes --latest="$latest" ;;
             true)
               # A cancelled earlier run left its draft behind: finish the uploads, then publish it.
-              gh release upload "$TAG" assets/* --clobber
+              gh release upload "$TAG" "${assets[@]}" --clobber
               gh release edit "$TAG" --draft=false --latest="$latest" ;;
             *)
-              if [[ "$PLATFORMS" == "macos-only" ]]; then
-                gh release upload "$TAG" assets/* --clobber
-              else
-                echo "::error::$TAG is already published. Published releases are never modified; delete it or release a new version."
-                exit 1
-              fi ;;
+              echo "::error::$TAG is already published. Published releases are never modified; delete it or release a new version."
+              exit 1 ;;
           esac
-          echo "latest=$latest" >> "$GITHUB_OUTPUT"
           echo "Published [$TAG](https://github.com/$GH_REPO/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
-
-  homebrew:
-    name: Update Homebrew cask
-    needs: [verify, publish]
-    if: github.repository == 'DeepanshuMishraa/sheet' && needs.publish.outputs.latest == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          repository: DeepanshuMishraa/homebrew-tap
-          ref: main
-          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
-          fetch-depth: 0
-
-      - name: Bump Sheet to the published DMG
-        env:
-          VERSION: ${{ needs.verify.outputs.version }}
-          SHA256: ${{ needs.publish.outputs.dmg_sha256 }}
-        run: |
-          set -euo pipefail
-          cask=Casks/sheet.rb
-          current=$(sed -nE 's/^  version "([0-9.]+)"$/\1/p' "$cask")
-          semver='^[0-9]+\.[0-9]+\.[0-9]+$'
-          if [[ ! "$VERSION" =~ $semver || ! "$current" =~ $semver || ! "$SHA256" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Check the Sheet cask version and the published DMG checksum."
-            exit 1
-          fi
-          # An older release job may finish after a newer one.
-          if [[ "$(printf '%s\n' "$VERSION" "$current" | sort -V | tail -n1)" != "$VERSION" ]]; then
-            echo "Sheet $current is already newer than $VERSION."
-            exit 0
-          fi
-          # The native app requires Ventura. The last Tauri build supported Monterey.
-          sed -E -e "s/^  version \".*\"$/  version \"$VERSION\"/" \
-                 -e "s/^  sha256 \"[0-9a-f]{64}\"$/  sha256 \"$SHA256\"/" \
-                 -e 's/^  depends_on macos: :monterey$/  depends_on macos: :ventura/' \
-                 "$cask" > "$RUNNER_TEMP/sheet.rb"
-          grep -Fxq "  sha256 \"$SHA256\"" "$RUNNER_TEMP/sheet.rb"
-          mv "$RUNNER_TEMP/sheet.rb" "$cask"
-          git diff --quiet -- "$cask" && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(cask): bump Sheet to $VERSION" -- "$cask"
-          git pull --rebase origin main
-          git push origin HEAD:main

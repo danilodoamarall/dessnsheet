@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Solutions to common build, runtime, MCP, import, and export issues in Sheet.
+Solutions to common build, runtime, MCP, import, and export issues in Compound Design.
 
 ## Building from source
 
@@ -19,81 +19,110 @@ sudo apt-get update && sudo apt-get install -y \
 
 ### Wrong Rust version or edition errors
 
-Sheet uses **Rust 2024** and pins toolchain `1.99.1` in [apps/native/rust-toolchain.toml](../apps/native/rust-toolchain.toml). Run Cargo commands from inside `apps/native` with [rustup](https://rustup.rs/) installed so the pinned toolchain is selected automatically.
+Compound Design uses **Rust 2024** and pins toolchain `1.99.1` in [apps/native/rust-toolchain.toml](../apps/native/rust-toolchain.toml). Run Cargo commands from inside `apps/native` with [rustup](https://rustup.rs/) installed so the pinned toolchain is selected automatically.
 
-## macOS updates
+### Missing or stale embedded browser assets
 
-### The update card says "Download" instead of "Update now"
+From `apps/native`, run `bash scripts/build-web.sh` before compiling the desktop app or MCP server. See the [toolchain and build steps](installation.md#running-in-development). Running the script with `--check` alone only checks types.
 
-- In-app signed updates run only in bundled Apple Silicon `Sheet.app` release builds launched from a **writable Applications folder** — not when launched directly from the mounted `.dmg`, and not in debug/unbundled `cargo run` builds or headless runs.
-- Drag `Sheet.app` into `/Applications` (or `~/Applications`) and relaunch it from there.
+## In-app updates
+
+Automatic updates are disabled until Compound Design has its own signing key and verified release channel. No experimental release is published. Rebuild from your trusted 2.0 checkout to test changes.
+
+### Hosted editor unavailable
+
+`web.compound-design.invalid` is an intentional placeholder. Pairing, cloud sync and public design links require a separate service that has not been provisioned. [Browser Play](workflows.md#native-play-and-browser-preview) uses a local server and does not require that service.
 
 ## Play and editor UI
 
-### The Play button does not appear in the titlebar
+### I can’t find Live or maximize a frame
 
-**Play** (`⌘↩`) is intentionally scoped to playable selections. Select a frame or layer that contains at least one native interactive control (`button`, `a[href]`, `input`, `textarea`, `select`, `summary`), a prototype interaction record, an interactive CSS state (such as `:hover` or `:focus`), or a playable CSS animation. Selecting a nested control plays it inside its own screen.
+The **Design / Live** switch appears when the current page has a working control, link, scrollable area, prototype interaction, CSS state change or animation. A disabled input, a button with no action and a transition without a state change have nothing to run.
+
+In **Live**, click the frame to show the expand arrows above its top-right corner. In **Design**, select one interactive layer or frame. Use the arrows or press `⌘↩` (`Ctrl+Enter` on Windows and Linux) to maximize it. Press `Esc` to return.
 
 ### Browser Play says it requires `127.0.0.1`
 
-Browser Play requires Sheet's loopback HTTP server on `127.0.0.1`. If you overrode `SHEET_MCP_ADDR`, make sure it uses `127.0.0.1:<port>`.
+Browser Play requires Compound Design's loopback HTTP server on `127.0.0.1`. If you overrode `COMPOUND_DESIGN_MCP_ADDR`, make sure it uses `127.0.0.1:<port>`.
 
 ## MCP server and agents
 
-### "Sheet's MCP server is offline" or port `4100` is already in use
+### "Compound Design's MCP server is offline" or port `4200` is already in use
 
-Another process (such as an already-running `sheet` or standalone `sheet-mcp`) is bound to `127.0.0.1:4100`.
+Development builds use port `4201`. Optimized builds use `4200`. Check the port for your build. Another process (such as an already-running `compound-design` or standalone `compound-design-mcp`) may already be bound to that address. Compound Design's own [background server](./mcp-and-agents.md#when-compound-design-is-closed) gives the port up when the app opens.
 
-- Check if Sheet's server is already answering: `curl http://127.0.0.1:4100/ready` (returns `{"ready":true}`).
-- To run on another port, set `SHEET_MCP_ADDR=127.0.0.1:4101` before launching `sheet` or `sheet-mcp`, then open **Settings → Agents** and click **Repair** next to your agent so its config points at the new URL.
+- Check if Compound Design's server is already answering: `curl http://127.0.0.1:4200/ready` (returns `{"ready":true}`).
+- To run on another port, set `COMPOUND_DESIGN_MCP_ADDR=127.0.0.1:4210` before launching `compound-design` or `compound-design-mcp`, then open **Settings → Agents** and click **Repair** next to your agent so its config points at the new URL.
 
-### Agent setup reports `NeedsUpdate`, `Invalid`, or refuses to write a config
+### Agent setup needs attention
 
-Sheet protects your existing agent config files:
+Open **Settings → Agents** and select the transport you want to use.
 
-- **`Repair` (`NeedsUpdate`):** Your config points at an old Sheet URL or has the entry disabled. Click **Repair** in **Settings → Agents** and restart the agent.
-- **`Check config` (`Invalid`):** The JSON or TOML file has a syntax error, or `sheet` is already configured as a `command` (stdio) entry instead of an HTTP entry. Sheet leaves the file untouched; inspect the file path shown in the status message (see [docs/mcp-and-agents.md](./mcp-and-agents.md#connecting-supported-agents)).
-- **Symbolic link error:** Sheet refuses to overwrite symlinked dotfiles. Update the symlink's target file manually.
+- **Stdio unavailable** means Compound Design couldn't find a usable `compound-design-mcp` beside the app. Install the complete package, move it off the disk image on macOS, and click **Check configuration**. For a source build, run `cargo build -p compound-design -p compound-design-server` from `apps/native`.
+- **Use stdio** or **Use HTTP** switches that agent from the other transport. If you see `ECONNREFUSED` after quitting Compound Design, choose **Stdio**, apply it to that agent and restart the agent.
+- **Repair** updates an old URL or executable path and enables a disabled entry. Restart the agent after repairing it.
+- **Check config** means Compound Design left the [agent file](./mcp-and-agents.md#configuration-files) untouched. Check the syntax and the `compound-design` entry. A custom command or settings specific to the old transport, such as headers or environment variables, may require a manual edit.
+- Compound Design refuses to overwrite symlinked files. Update the symlink's target file manually.
 
-### Agent is connected but doesn't follow Sheet design workflows
+### Agent is connected but doesn't follow Compound Design design workflows
 
-Connecting the MCP server and installing the skill are separate steps. Click **Install skill** in **Settings → Agents**, then start a fresh agent session so it picks up `sheet-design-guide`.
+Connecting the MCP server and installing the skill are separate steps. Click **Install skill** in **Settings → Agents**, then start a fresh agent session so it picks up `compound-design-guide`.
 
 ### HTTP server refuses an in-memory database
 
-Standalone HTTP workers require a real SQLite file on disk. Set `SHEET_DATA_DIR` or `SHEET_SQLITE_PATH` to a writable file path, or pass `--stdio` for stdio mode.
+Standalone HTTP workers require a real SQLite file on disk. Point `COMPOUND_DESIGN_DATA_DIR` at a writable directory or `COMPOUND_DESIGN_SQLITE_PATH` at a writable database file, or pass `--stdio` for stdio mode.
 
 ## Imports and browser capture
 
+### An older design exceeds 128 nested elements
+
+Compound Design won't render a tree deeper than 128 elements, counting frames, page elements and expanded components. It leaves the stored design unchanged. Back up the [library and assets](mcp-and-agents.md#local-data-storage-and-backups) before repairing it.
+
+1. Call `context` with `{"op":"listDesigns"}`. Omit `name` to skip the outline that failed. Use the matching entry's `id` as `designId`. Call `inspect` with `op:"getWebDocument"`, `designId`, and `fields:["roots","nodes"]` to read the flat `parentId` links and revision without rendering.
+2. Call `edit` with `op:"applyWebTransaction"`, `designId`, that `expectedRevision`, `dryRun:true` and a `transaction`. Include only `node.move` operations, for example `{"type":"node.move","id":"deep-section","parentId":"frame","order":2}`. Use actual IDs and move enough subtrees to bring every branch within the limit in one transaction.
+3. When `valid` and `fresh` are both true, repeat the same transaction without `dryRun`. Reopen the design and check its layout. Moving a subtree can change inherited styles and positioning.
+
+For a project whose files can't be imported, correct the `parentId` links in the affected `designs/<name>/frames/*.json` file in Git, keeping each layer under its frame, then reopen the project.
+
 ### `captureWebsite` can't start Chrome or find `DevToolsActivePort`
 
-Install Google Chrome or Chromium, or export `SHEET_CHROME=/path/to/chrome` before launching Sheet or `sheet-mcp`.
+Install Google Chrome or Chromium, or export `COMPOUND_DESIGN_CHROME=/path/to/chrome` before launching Compound Design or `compound-design-mcp`.
 
-On Linux, Snap Chromium uses a private `/tmp`. Sheet creates its disposable profile under `~/snap/chromium/common` for the Snap launcher and Ubuntu's `chromium-browser` wrapper. If the startup error mentions AppArmor, access denied or a missing `DevToolsActivePort`, try `SHEET_CHROME=/usr/bin/google-chrome-stable` with a non-Snap installation. Keep the browser sandbox enabled. The extension can also capture an already-open tab without launching another browser.
+On Linux, Snap Chromium uses a private `/tmp`. Compound Design creates its disposable profile under `~/snap/chromium/common` for the Snap launcher and Ubuntu's `chromium-browser` wrapper. If the startup error mentions AppArmor, access denied or a missing `DevToolsActivePort`, try `COMPOUND_DESIGN_CHROME=/usr/bin/google-chrome-stable` with a non-Snap installation. Keep the browser sandbox enabled. The extension can also capture an already-open tab without launching another browser.
 
-### Chrome extension doesn't show up in Settings → General
+### The Chrome extension connects but Compound Design refuses the capture
 
-The Chrome Web Store listing is pending and the in-app extension row is hidden on `main`. Build and load `extensions/browser-capture/dist` unpacked via `chrome://extensions` as described in [docs/browser-capture.md](./browser-capture.md).
+Use the [extension from the same checkout](../extensions/browser-capture/README.md). Build it and load its `dist` folder. Keep the extension manifest key unchanged. Check `/ready` on your 2.0 server and reload the extension in Chrome after each rebuild.
+
+### Chrome cannot load the extension because of `_metadata`
+
+Chrome reserves names starting with `_`. Use the clean `dist` directory generated by `npm run build` in `extensions/browser-capture`. Avoid extracted copies of an installed extension.
+
+### The Chrome extension reminder disappeared
+
+See the [local capture guide](./browser-capture.md#capture-a-browser-tab-chrome-extension). This build has no store listing.
 
 ### Figma clipboard paste is missing image fills
 
-Figma's clipboard payload does not always include embedded image fill bytes. Export a local `.fig` file from Figma and drop it onto Sheet, or use **File → Import Figma Link…** with a Figma personal access token (`file_content:read` scope) or `FIGMA_TOKEN`.
+Figma's clipboard payload does not always include embedded image fill bytes. Export a local `.fig` file from Figma and drop it onto Compound Design, or use **File → Import Figma Link…** with a Figma personal access token (`file_content:read` scope) or `FIGMA_TOKEN`.
 
 ## Assets, exports, and data isolation
 
 ### Export fails because a local image is missing
 
-HTML and React exports embed local images and stop if an asset file is missing. If you moved or restored `sheet.db` from a backup, make sure you also copied the adjacent `assets/` directory (which stores assets larger than 8 MiB).
+HTML and React exports embed local images and stop if an asset file is missing. If you moved or restored `compound-design.db` from a backup, make sure you also copied the adjacent `assets/` directory (which stores assets larger than 8 MiB).
 
 ### Testing or scripting without touching personal designs
 
-Set `SHEET_DATA_DIR` to a temporary directory before running `sheet` or `sheet-mcp`:
+Set `COMPOUND_DESIGN_DATA_DIR` to a temporary directory before running `compound-design` or `compound-design-mcp`:
 
 ```sh
+cd apps/native
+bash scripts/build-web.sh
 tmp=$(mktemp -d)
-SHEET_DATA_DIR="$tmp" cargo run -p sheet
+COMPOUND_DESIGN_DATA_DIR="$tmp" cargo run -p compound-design
 ```
 
 ## Reporting a bug
 
-Use **Help → Report a Bug…** in Sheet or open an issue at [github.com/DeepanshuMishraa/sheet/issues/new](https://github.com/DeepanshuMishraa/sheet/issues/new) with your OS, whether you are running a release binary or building from `main` (include `git rev-parse --short HEAD`), and reproduction steps.
+Record the OS, the output of `git rev-parse --short HEAD`, any local changes, the build profile and steps to reproduce. Mark the report as a 2.0 development build so it is distinguishable from published Compound Design releases. Remove private content, tokens and personal paths before sharing logs.

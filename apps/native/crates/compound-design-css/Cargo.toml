@@ -1,0 +1,9 @@
+[package]
+name = "compound-design-css"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+compound-design-model = { workspace = true }
+unicode-bidi = "0.3"

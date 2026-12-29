@@ -1,5 +1,6 @@
 export const REPO = 'https://github.com/danilodoamarall/dessnsheet'
 export const RELEASES = `${REPO}/releases`
+export const WEB_CAPTURE = `${REPO}/tree/main/extensions/browser-capture`
 export const platforms = ['macOS', 'Windows', 'Linux'] as const
 export type Platform = typeof platforms[number]
 

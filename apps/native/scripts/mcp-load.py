@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise a release sheet-mcp over loopback. See LATENCY.md for the workload."""
+"""Exercise a release compound-design-mcp over loopback. See LATENCY.md for the workload."""
 
 import argparse
 import base64
@@ -11,13 +11,29 @@ import math
 import os
 import queue
 import re
-import resource
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+
+
+def comparison_uses_legacy_tools(catalog):
+    names = {entry["name"] for entry in catalog["tools"]}
+    if "design" in names:
+        return False
+    if "createDesign" in names:
+        return True
+    raise RuntimeError("The comparison binary does not advertise an MCP design tool")
+
+
+def tool_params(method, arguments, legacy=False):
+    # Only the historical latency comparison uses the pre-grouping wire format.
+    if legacy and "op" in arguments:
+        arguments = arguments.copy()
+        method = arguments.pop("op")
+    return dict(name=method, arguments=arguments)
 
 
 def contended_writes(tool, design, revision, root, nodes, cycles, period=None):
@@ -52,7 +68,7 @@ def contended_writes(tool, design, revision, root, nodes, cycles, period=None):
                 expected = revision
                 barrier.wait(timeout=10)
                 for attempt in range(1, 9):
-                    end, result = tool(lane, "applyWebTransaction", designId=design,
+                    end, result = tool(lane, "edit", op="applyWebTransaction", designId=design,
                                        expectedRevision=expected, transaction=txs[lane])
                     if result["applied"]:
                         assert not result.get("duplicate") and result["revision"] == expected + 1
@@ -66,11 +82,11 @@ def contended_writes(tool, design, revision, root, nodes, cycles, period=None):
             assert sorted(r[0] for r in results) == list(range(revision + 1, revision + 9))
             # Replaying the same ID must succeed at the original revision, even
             # after other sessions committed. The next read must see all edits.
-            _, duplicate = tool(0, "applyWebTransaction", designId=design,
+            _, duplicate = tool(0, "edit", op="applyWebTransaction", designId=design,
                                 expectedRevision=revision, transaction=txs[0])
             assert duplicate["duplicate"] and duplicate["revision"] == results[0][0]
             revision += 8
-            _, after = tool(0, "getWebDocument", designId=design, rootId=root)
+            _, after = tool(0, "inspect", op="getWebDocument", designId=design, rootId=root)
             assert after["revision"] == revision
             for lane, node in enumerate(ids):
                 assert after["document"]["nodes"][node]["text"] == f"Updated {cycle}-{lane}."
@@ -126,14 +142,14 @@ def screenshots(tool, design, revision, roots, text, cycles):
                         out.writerow((cycle, lane, kind, us, batch))
 
 
-def session_churn(rpc, tool, setup_session, html, cycles):
+def session_churn(rpc, call, setup_session, html, cycles):
     """Start and close 16 MCP clients per wave across four independent designs."""
     designs = []
     for i in range(4):
-        design = tool(0, "createDesign", name=f"Catalog {i}")[1]["id"]
-        seed = tool(0, "writeHtml", designId=design, html=html)[1]
+        design = call(setup_session, "design", op="createDesign", name=f"Catalog {i}")[1]["id"]
+        seed = call(setup_session, "writeHtml", designId=design, html=html)[1]
         root = seed["rootIds"][0]
-        nodes = tool(0, "getWebDocument", designId=design)[1]["document"]["nodes"]
+        nodes = call(setup_session, "inspect", op="getWebDocument", designId=design)[1]["document"]["nodes"]
         text = next(k for k, v in nodes.items() if v.get("text") == "Item 0-0")
         designs.append((design, seed["revision"], root, text))
     rpc("disconnect", None, setup_session)
@@ -155,16 +171,15 @@ def session_churn(rpc, tool, setup_session, html, cycles):
                 design, first, root, text = designs[ix]
                 name, kwargs = [
                     ("setText", dict(nodeId=text, text=f"Catalog {ix} revision {cycle}.")),
-                    ("getTreeSummary", dict(rootId=root)),
-                    ("getComputedStyles", dict(nodeIds=[root])),
-                    ("getWebDocument", dict(rootId=root)),
+                    ("inspect", dict(op="getTreeSummary", rootId=root)),
+                    ("inspect", dict(op="getComputedStyles", nodeIds=[root])),
+                    ("inspect", dict(op="getWebDocument", rootId=root)),
                 ][op]
                 barrier.wait(timeout=10)
                 session = rpc("initialize", {"clientInfo": {"name": "Codex"}})
                 assert session
                 try:
-                    params = dict(name=name, arguments=dict(designId=design, **kwargs))
-                    _, result = rpc("tools/call", params, session)
+                    _, result = call(session, name, designId=design, **kwargs)
                     revision = result["revision"] - first - 1
                     assert revision in (cycle - 1, cycle)
                     marker = f"Catalog {ix} revision {revision}." if revision >= 0 else "Item 0-0"
@@ -208,7 +223,7 @@ def motion(binary, data, env, design):
         binary, "--snap", str(Path(data) / "last.png"), "--scene", "editor",
         "--frames", "288", "--fps", "60", "--size", "1440x900", "--scale", "2",
         "--script", str(script), "--trace", str(trace),
-    ], env=dict(env, SHEET_SCENE_DESIGN=design), check=True, timeout=120, stdout=sys.stderr)
+    ], env=dict(env, COMPOUND_DESIGN_SCENE_DESIGN=design), check=True, timeout=120, stdout=sys.stderr)
     out = csv.writer(sys.stdout)
     out.writerow(("tick", "gesture", "frame_us"))
     camera = None
@@ -247,7 +262,7 @@ def seed_thumbnails(tool):
         pixels = chunk(b"IDAT", zlib.compress(b"".join(rows), level=1))
         png = b"\x89PNG\r\n\x1a\n" + header + pixels + chunk(b"IEND", b"")
         src = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-        design = tool(0, "createDesign", name=f"Picture {i}")[1]["id"]
+        design = tool(0, "design", op="createDesign", name=f"Picture {i}")[1]["id"]
         html = ('<main style="width:960px;height:720px;overflow:hidden">'
                 f'<img src="{src}" style="display:block;width:960px;height:720px"></main>')
         _, seed = tool(0, "writeHtml", designId=design, html=html)
@@ -262,16 +277,16 @@ def thumbnails(binary, data, env, cycles):
 
     out = csv.writer(sys.stdout)
     out.writerow(("sample", "snapshot_us", "tiles_sha256"))
-    with closing(sqlite3.connect(Path(data) / "sheet.db")) as source:
+    with closing(sqlite3.connect(Path(data) / "compound-design.db")) as source:
         for i in range(cycles):
             with tempfile.TemporaryDirectory() as copy:
                 root = Path(copy)
-                with closing(sqlite3.connect(root / "sheet.db")) as db:
+                with closing(sqlite3.connect(root / "compound-design.db")) as db:
                     source.backup(db)
                 snap = root / "home.png"
                 start = time.perf_counter()
                 subprocess.run([binary, "--snap", str(snap), "--scene", "home-light", "--settle"],
-                               env=dict(env, SHEET_DATA_DIR=copy), check=True, timeout=90, stdout=sys.stderr)
+                               env=dict(env, COMPOUND_DESIGN_DATA_DIR=copy), check=True, timeout=90, stdout=sys.stderr)
                 elapsed = time.perf_counter() - start
                 assert snap.stat().st_size > 0
                 hashes = set()
@@ -290,7 +305,7 @@ def warm_thumbnail(root, design):
     import struct
     import zlib
 
-    with closing(sqlite3.connect((root / "sheet.db").as_uri() + "?mode=ro", uri=True)) as db:
+    with closing(sqlite3.connect((root / "compound-design.db").as_uri() + "?mode=ro", uri=True)) as db:
         revision, = db.execute("SELECT revision FROM design WHERE id = ?", (design,)).fetchone()
         if db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'asset_clock'").fetchone():
             stamp, = db.execute("SELECT stamp FROM asset_clock WHERE id = 1").fetchone()
@@ -359,11 +374,11 @@ def open_tile(binary, data, env, design, cycles):
 
 def seed_switches(tool, html):
     """Feed the original bench_switches test a public, deterministic stress fixture."""
-    design = tool(0, "createDesign", name="Switches")[1]["id"]
+    design = tool(0, "design", op="createDesign", name="Switches")[1]["id"]
     pages = [None]
     for i in range(6):
         if i:
-            page = tool(0, "createPage", designId=design, name=f"Page {i+1}")[1]["pageId"]
+            page = tool(0, "design", op="createPage", designId=design, name=f"Page {i+1}")[1]["pageId"]
             pages.append(page)
         seed = tool(0, "writeHtml", designId=design, html=html, pageId=pages[i])[1]
 
@@ -379,18 +394,19 @@ def seed_switches(tool, html):
         ops.append(dict(type="component.define", component=component, template=[root]))
         ops.append(dict(type="instance.create", componentId=key, parentId=page, order=10))
     for i in range(7, 1006):
-        page = element(f"page_{i}", 100 + i, {"data-sheet-page": f"Page {i}"},
+        page = element(f"page_{i}", 100 + i, {"data-compound-design-page": f"Page {i}"},
                        dict(position="relative", width="1440px", height="900px", overflow="hidden"))
         ops.append(dict(type="node.insert", node=page))
     tx = dict(id="switch-catalog", label="Pages and badges", operations=ops)
-    _, result = tool(0, "applyWebTransaction", designId=design, expectedRevision=seed["revision"], transaction=tx)
+    _, result = tool(0, "edit", op="applyWebTransaction", designId=design,
+                     expectedRevision=seed["revision"], transaction=tx)
     assert result["applied"]
-    _, doc = tool(0, "getWebDocument", designId=design)
+    _, doc = tool(0, "inspect", op="getWebDocument", designId=design)
     nodes = doc["document"]["nodes"]
     instances = doc["document"]["instances"]
     assert len(instances) == 6
     assert {nodes[x["rootId"]].get("parentId") for x in instances.values()} == set(pages)
-    assert sum("data-sheet-page" in node.get("attributes", {}) for node in nodes.values()) == 1004
+    assert sum("data-compound-design-page" in node.get("attributes", {}) for node in nodes.values()) == 1004
     print(f'{len(nodes)} nodes, 1005 pages, six components', file=sys.stderr)
     return design
 
@@ -401,7 +417,7 @@ def switches(binary, data, env, design, cycles):
     for i in range(cycles):
         result = subprocess.run([binary, "editor_view::tests::bench_switches", "--ignored", "--exact", "--nocapture"],
                                 capture_output=True, text=True, timeout=90, check=True,
-                                env=dict(env, SHEET_BENCH_DIR=data, SHEET_BENCH_DESIGN=design))
+                                env=dict(env, COMPOUND_DESIGN_BENCH_DIR=data, COMPOUND_DESIGN_BENCH_DESIGN=design))
         assert "1 passed; 0 failed" in result.stdout
         steps = re.findall(r"^([^\t\n]+)\t(\d+\.\d+) ms$", result.stderr, re.M)
         assert len(steps) == 26 and ("page 1005" in dict(steps)), result.stderr[-1200:]
@@ -466,8 +482,10 @@ def run(port, args, editor, signals):
             end = time.perf_counter()
             assert response.status == 200, data[:200]
             result = json.loads(data)["result"]
-            if not session:
+            if method == "initialize":
                 return response.getheader("Mcp-Session-Id")
+            if method == "tools/list":
+                return result
             assert not result["isError"], result["content"][0]["text"][:250]
             if result["content"][0]["type"] == "image":
                 png = base64.b64decode(result["content"][0]["data"], validate=True)
@@ -480,12 +498,16 @@ def run(port, args, editor, signals):
         finally:
             conn.close()
 
+    legacy = args.compare_builds and comparison_uses_legacy_tools(rpc("tools/list", {}))
     count = 1 if args.sessions or args.motion or args.thumbnails or args.switches or args.open_tile else 8
     sessions = [rpc("initialize", {"clientInfo": {"name": f"Agent {i}"}}) for i in range(count)]
     assert all(sessions) and len(set(sessions)) == count
 
+    def call(session, method, **arguments):
+        return rpc("tools/call", tool_params(method, arguments, legacy), session)
+
     def tool(index, method, **arguments):
-        return rpc("tools/call", dict(name=method, arguments=arguments), sessions[index])
+        return call(sessions[index], method, **arguments)
 
     if args.thumbnails:
         return seed_thumbnails(tool)
@@ -500,11 +522,11 @@ def run(port, args, editor, signals):
     if args.switches or args.open_tile:
         return seed_switches(tool, html)
     if args.sessions:
-        return session_churn(rpc, tool, sessions[0], html, cycles)
-    design = tool(0, "createDesign", name="Catalog")[1]["id"]
+        return session_churn(rpc, call, sessions[0], html, cycles)
+    design = tool(0, "design", op="createDesign", name="Catalog")[1]["id"]
     seed = tool(0, "writeHtml", designId=design, html=html)[1]
     root = seed["rootIds"][0]
-    nodes = tool(0, "getWebDocument", designId=design)[1]["document"]["nodes"]
+    nodes = tool(0, "inspect", op="getWebDocument", designId=design)[1]["document"]["nodes"]
     assert len(nodes) == 121 * frames
     text = next(k for k, v in nodes.items() if v.get("text") == "Item 0-0")
     cards = sorted((v["order"], k) for k, v in nodes.items() if v.get("parentId") == root)
@@ -521,34 +543,36 @@ def run(port, args, editor, signals):
         cycle = i // 8
         name, args = [
             ("setText", dict(nodeId=text, text=f"Updated {cycle}.")),
-            ("getTreeSummary", dict(rootId=root)),
-            ("getComputedStyles", dict(nodeIds=ids)),
-            ("getWebDocument", dict(rootId=root)),
-            ("listDesigns", {}),
-            ("getComputedStyles", dict(nodeIds=ids[::-1])),
-            ("getTreeSummary", dict(depth=40)),
-            ("listPages", {}),
+            ("inspect", dict(op="getTreeSummary", rootId=root)),
+            ("inspect", dict(op="getComputedStyles", nodeIds=ids)),
+            ("inspect", dict(op="getWebDocument", rootId=root)),
+            ("context", dict(op="listDesigns")),
+            ("inspect", dict(op="getComputedStyles", nodeIds=ids[::-1])),
+            ("inspect", dict(op="getTreeSummary", depth=40)),
+            ("context", dict(op="listPages")),
         ][lane]
-        if name != "listDesigns":
+        # Label the workload by operation, independent of the wire tool name.
+        operation = args.get("op", name)
+        if operation != "listDesigns":
             args["designId"] = design
         sent = time.perf_counter()
         end, result = tool(lane, name, **args)
-        if name == "listDesigns":
+        if operation == "listDesigns":
             assert result[0]["id"] == design
         else:
             version = result["revision"] - seed["revision"] - 1
             marker = f"Updated {version}." if version >= 0 else "Item 0-0"
-            if name == "setText":
+            if operation == "setText":
                 assert result["applied"] and version == cycle
-            elif name == "listPages":
+            elif operation == "listPages":
                 assert result["pages"] == [{"pageId": None, "name": "Page 1", "bounded": False}], result
-            elif name == "getTreeSummary":
+            elif operation == "getTreeSummary":
                 assert marker in result["outline"]
-            elif name == "getComputedStyles":
+            elif operation == "getComputedStyles":
                 assert len(result["nodes"]) == 20 and result["nodes"][ids[0]]["box"]
-            elif name == "getWebDocument":
+            elif operation == "getWebDocument":
                 assert result["document"]["nodes"][text]["text"] == marker
-        return cycle, lane, name, round((sent - due) * 1e6), round((end - due) * 1e6)
+        return cycle, lane, operation, round((sent - due) * 1e6), round((end - due) * 1e6)
 
     if editor:
         ticks = max(1, int((cycles + 8) * 8 / rate * 60))
@@ -618,22 +642,24 @@ def sample_idle(server, path):
 
 
 def main():
+    import resource  # Unix-only process accounting; helpers are also imported by unit tests.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
     parser.add_argument("--cycles", type=int)
     parser.add_argument("--rate", type=int, default=160)
+    parser.add_argument("--compare-builds", action="store_true", help="allow the historical MCP catalog in native benchmark comparisons")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--open-tile", metavar="SHEET_TOOLING", help="click the large design in a rendered Home grid")
-    mode.add_argument("--switches", metavar="SHEET_TEST", help="time page and component switches on a large catalog")
-    mode.add_argument("--thumbnails", metavar="SHEET_TOOLING", help="time isolated cold library snapshots")
+    mode.add_argument("--open-tile", metavar="COMPOUND_DESIGN_TOOLING", help="click the large design in a rendered Home grid")
+    mode.add_argument("--switches", metavar="COMPOUND_DESIGN_TEST", help="time page and component switches on a large catalog")
+    mode.add_argument("--thumbnails", metavar="COMPOUND_DESIGN_TOOLING", help="time isolated cold library snapshots")
     mode.add_argument("--serial", action="store_true", help="send the same eight lanes in order with only one request in flight")
     mode.add_argument("--sessions", action="store_true", help="open, use and close 16 sessions per wave on four designs")
-    mode.add_argument("--motion", metavar="SHEET_TOOLING", help="replay wheel and magnification events in a tooling build")
+    mode.add_argument("--motion", metavar="COMPOUND_DESIGN_TOOLING", help="replay wheel and magnification events in a tooling build")
     mode.add_argument("--screenshots", action="store_true", help="issue batches of eight identical or distinct PNG requests")
     mode.add_argument("--writers", action="store_true", help="race eight writers per cycle, including CAS retries")
     parser.add_argument("--burst", action="store_true", help="issue all eight clients together each cycle at the same average rate")
     parser.add_argument("--frames", type=int, default=24)
-    parser.add_argument("--editor-trace", metavar="CSV", help="run the Sheet test binary with the editor open and save frame times")
+    parser.add_argument("--editor-trace", metavar="CSV", help="run the Compound Design test binary with the editor open and save frame times")
     parser.add_argument("--idle-trace", metavar="CSV", help="measure the server for 20 seconds after session churn")
     args = parser.parse_args()
     if args.idle_trace and not args.sessions:
@@ -651,12 +677,12 @@ def main():
     if not 1 <= args.frames <= 40 or not math.isfinite(args.rate) or args.rate <= 0 or args.cycles <= 0:
         parser.error("Use 1–40 frames and positive cycles and rate")
     with tempfile.TemporaryDirectory() as data:
-        env = dict(os.environ, SHEET_DATA_DIR=data, SHEET_MCP_ADDR="127.0.0.1:0")
+        env = dict(os.environ, COMPOUND_DESIGN_DATA_DIR=data, COMPOUND_DESIGN_MCP_ADDR="127.0.0.1:0")
         command = [args.binary]
         if args.editor_trace:
             command.extend(["benchmarks::editor_during_mcp", "--exact", "--ignored", "--nocapture"])
-            env["SHEET_BENCH_TRACE"] = os.path.abspath(args.editor_trace)
-            env["SHEET_BENCH_PARENT"] = data
+            env["COMPOUND_DESIGN_BENCH_TRACE"] = os.path.abspath(args.editor_trace)
+            env["COMPOUND_DESIGN_BENCH_PARENT"] = data
         with subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                               stderr=subprocess.PIPE, text=True, errors="replace") as server:
             signals = ChildSignals(server.stderr)

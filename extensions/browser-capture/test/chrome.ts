@@ -3,7 +3,7 @@ import puppeteer, { type Page } from 'puppeteer-core'
 
 export function launch() {
   return puppeteer.launch({
-    ...(process.env.SHEET_CHROME ? { executablePath: process.env.SHEET_CHROME } : { channel: 'chrome' as const }),
+    ...(process.env.COMPOUND_DESIGN_CHROME ? { executablePath: process.env.COMPOUND_DESIGN_CHROME } : { channel: 'chrome' as const }),
     pipe: true,
     enableExtensions: true,
     defaultViewport: null,

@@ -1,47 +1,6 @@
 # Installation & Packaging
 
-This guide covers installing pre-built Sheet releases, building the native Rust desktop app from source, packaging release artifacts, macOS signed updates, and running the optional website.
-
-## Supported platforms and artifacts
-
-The release workflow ([.github/workflows/release.yml](../.github/workflows/release.yml)) builds native binaries when a `vX.Y.Z` tag is pushed:
-
-| Platform | Target | Native release artifact | Notes |
-| --- | --- | --- | --- |
-| **macOS** | Apple Silicon (`arm64`) | `Sheet.dmg`, `Sheet-macos-arm64.tar.zst`, `sheet-macos.json`, `Sheet_aarch64.app.tar.gz`, `latest.json` | Requires macOS 13.0+. Run `Sheet.app` from a writable Applications folder, not the mounted DMG. |
-| **macOS** | Intel (`x64`) | `Sheet-macos-x64.dmg` | Requires macOS 13.0+. No in-app updates or Homebrew cask; download the new DMG to update. |
-| **Windows** | x64 | `Sheet-windows-x64.zip` | Contains `Sheet.exe`, `sheet-mcp.exe`, and license files. |
-| **Linux** | x64 (built on Ubuntu 22.04) | `Sheet-linux-x64.tar.gz` | Contains `sheet`, `sheet-mcp`, icons, `install-desktop.sh`, and license files. |
-
-The Sheet `LICENSE`, `LICENSE-paper-shaders`, and `licenses/` directory are next to the binaries on Linux and Windows, and in `Sheet.app/Contents/Resources/` on macOS. Keep these [notices](./attributions.md) with the application.
-
-### Installing on macOS
-
-On Apple silicon, run this command to install the latest published build.
-
-```sh
-brew install --cask deepanshumishraa/tap/sheet
-```
-
-Sheet isn’t notarized by Apple. The [Homebrew cask](https://github.com/DeepanshuMishraa/homebrew-tap/blob/main/Casks/sheet.rb) verifies the DMG checksum and app signature, then removes quarantine from Sheet.app only. No separate Terminal command is needed.
-
-For a manual install, drag Sheet into Applications and open it once. If macOS can’t verify Sheet and you trust the download, choose [Open Anyway](https://support.apple.com/en-us/102445) in System Settings → Privacy & Security.
-
-### Running on Windows
-
-Extract `Sheet-windows-x64.zip` and open `Sheet.exe`. It needs no other runtime. If Sheet has to close, it shows the reason and saves it to `%APPDATA%\Sheet\crash.log`. Attach that file to a bug report.
-
-### Installing the Linux desktop entry
-
-On X11, Sheet loads `libxkbcommon-x11.so.0` at launch. On Debian and Ubuntu, run `sudo apt-get install libxkbcommon-x11-0` if it is missing. This is separate from `libxkbcommon-dev`. The desktop installer does not install system packages.
-
-From an extracted native Linux release tarball (`Sheet-linux-x64.tar.gz`), run:
-
-```sh
-./Sheet/install-desktop.sh
-```
-
-This installs the `design.sheet` desktop entry into `${XDG_DATA_HOME:-~/.local/share}/applications/` and the hicolor icon sizes into `${XDG_DATA_HOME:-~/.local/share}/icons/hicolor/`.
+Compound Design 2.0 is a local source build. No 2.0 binaries, installer, package manager entry or update feed have been published. Downloads on the existing Compound Design site are for an earlier branch. For this build, start from the checkout that contains this guide.
 
 ## Building from source
 
@@ -60,78 +19,59 @@ This installs the `design.sheet` desktop entry into `${XDG_DATA_HOME:-~/.local/s
        libdbus-1-dev build-essential
      ```
 
+4. **Embedded editor build.** The [build script](../apps/native/scripts/build-web.sh) requires Bash, Python 3 available as `python3`, Clang with WebAssembly support, Bun, esbuild and gzip. Use a shell where those tools, Cargo and Rustup are on PATH. On Windows, run the Bash steps in a compatible development shell with the Windows toolchain available.
+5. **Generated capture code.** The local extension sources live in [extensions/browser-capture](../extensions/browser-capture/README.md). Follow that guide if its generated scripts are missing or you change the extension.
+
 ### Running in development
+
+Run these commands from this checkout using Bash. The first two prepare the toolchain. Rebuild the embedded editor before launching the native app.
 
 ```sh
 cd apps/native
-cargo run -p sheet
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+bash scripts/build-web.sh
+cargo run --locked -p compound-design
 ```
 
-This opens [Sheet Dev](./development.md#sheet-dev) with its own library and MCP server on port 4101. The dev profile uses `opt-level = 1` (and dependencies at `opt-level = 2`) so per-frame CSS cascade, layout, and rendering stay responsive during development.
+The `wasm-bindgen-cli` version matches [Cargo.lock](../apps/native/Cargo.lock). The script generates `app.js.gz`, `app.wasm.br` and `index.html` in `crates/compound-design-server/web/`. The native server embeds them at compile time. Rebuild after changing shared editor code. The `--check` flag alone does not create these files.
+
+**Compound Design Dev** uses a [separate data directory](./development.md#compound-design-dev) and serves MCP at `http://127.0.0.1:4201/mcp`. For a disposable session, set `COMPOUND_DESIGN_DATA_DIR` to an empty test directory before starting the app. Use `/ready` on the same port to check the local server.
 
 ### Standalone MCP server
 
-To run the local MCP server without opening the desktop window:
+After generating the embedded assets, run one command at a time from `apps/native`. The first starts HTTP on port 4201. The second runs over stdio. Avoid starting another HTTP process on the same port.
 
 ```sh
-cd apps/native
-cargo run -p sheet-server --bin sheet-mcp            # Sheet Dev on 127.0.0.1:4101
-cargo run -p sheet-server --bin sheet-mcp -- --stdio # MCP over stdio
+cargo run --locked -p compound-design-server --bin compound-design-mcp
+cargo run --locked -p compound-design-server --bin compound-design-mcp -- --stdio
 ```
 
-### Release builds and macOS bundling
+### Optimized builds and packaging
 
-Build optimized release binaries for both the desktop app and the standalone MCP server:
+From `apps/native`, after generating the editor, build the desktop app, server and launcher locally.
 
 ```sh
-cd apps/native
-cargo build --locked --release -p sheet -p sheet-mcp-launcher -p sheet-server
+cargo build --locked --release -p compound-design -p compound-design-mcp-launcher -p compound-design-server
 ```
 
-On macOS, package `Sheet.app` and a standalone DMG from the release build:
+An optimized build uses port 4200 and a different library. It does not publish a release. Keep the [notices](./attributions.md) and license files with any local package. Packaging scripts live under [apps/native/scripts](../apps/native/scripts/).
 
-```sh
-cd apps/native
-scripts/bundle-macos.sh 1.0.0
-```
+## In-app updates
 
-Output lands in `apps/native/target/bundle/` (`Sheet.app` and `Sheet.dmg`, which holds Sheet.app and an Applications link). The bundle registers the `sheet://` URL scheme (`CFBundleIdentifier` `design.sheet.desktop`) and declares `LSMinimumSystemVersion` `13.0`.
+Automatic updates are disabled. Compound Design 2.0 needs its own signing key and a verified release channel before installation through the updater can be enabled. Rebuild from a trusted checkout to test a change. Keep a backup of your data before switching versions.
 
-## macOS in-app updates
+## Optional website
 
-In bundled Apple Silicon builds, use **Sheet → Check for Updates…** or **Settings → About**:
-
-- Installed Apple Silicon builds check GitHub about two seconds after launch and every ten minutes while active. Turn off **Settings → About → Check automatically** to check only by hand.
-- A new release shows a card in the bottom-right corner. **Update now** downloads and verifies it there with live progress; nothing downloads before that. **Not now** hides that version until the next launch or manual check.
-- When the download is ready, choose **Restart** to apply it. If you quit instead, Sheet installs it on the way out without reopening.
-- Run Sheet from a writable Applications folder, not from a mounted DMG. Other builds, including Intel, Windows and Linux, show the same card with a **Download** button that opens GitHub Releases (debug builds only when you check by hand); headless runs never start the updater.
-
-### Release signing mechanics
-
-Pushing a stable `vX.Y.Z` tag triggers [.github/workflows/release.yml](../.github/workflows/release.yml):
-
-1. The workflow checks the tag matches the version in `apps/native/Cargo.toml` and `apps/native/Cargo.lock`, then builds `sheet` and `sheet-server` for macOS arm64, macOS x64 (cross-compiled), Windows x64, and Linux x64 in parallel.
-2. On macOS, it packages `Sheet.app` via `apps/native/scripts/bundle-macos.sh`, verifies its macOS code signature (`codesign --verify --strict --deep`), and on arm64 signs updates with `crates/sheet-updates/examples/package-macos` using the `TAURI_SIGNING_PRIVATE_KEY` GitHub secret (and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if set).
-3. The private key must match the Minisign public key embedded in [apps/native/crates/sheet-updates/src/lib.rs](../apps/native/crates/sheet-updates/src/lib.rs). This signs updates only — it is not Apple notarization.
-4. Two feeds are uploaded:
-   - `sheet-macos.json` + `Sheet-macos-arm64.tar.zst`: Native Rune updater verifies the Ed25519 signature, release sequence, and SHA-256 before replacing the bundle.
-   - `latest.json` + `Sheet_aarch64.app.tar.gz`: Legacy updater feed for migrating earlier macOS installations.
-   - `Sheet.dmg`: Standalone download. A copy named `Sheet-macos-arm64.dmg` serves the Homebrew cask and Sheet 1.0.0's updater.
-5. Once all four builds succeed, one job creates the GitHub release with every artifact and generated release notes.
-6. For the latest release, **Update Homebrew cask** commits the version and DMG SHA-256 to `DeepanshuMishraa/homebrew-tap`. The `HOMEBREW_TAP_DEPLOY_KEY` Actions secret holds the private key for a write-enabled deploy key on that repository. If the tap update fails, rerun the failed job. The published release stays intact.
-
-Only tag pushes trigger the workflow; branch pushes and pull requests do not.
-
-## Optional: running the website (`apps/site`)
-
-`apps/site` is the standalone marketing website for [sheet.dipxsy.app](https://sheet.dipxsy.app) built with Vite, React 19, TypeScript, and Cloudflare Wrangler. It is completely separate from the native desktop app and is not required to build or use Sheet.
+The [Vite website](../apps/site/README.md) and the embedded editor are separate builds. Run these commands from the checkout root with Node.js 24.
 
 ```sh
 cd apps/site
-bun install
-bun run dev     # local Vite dev server
-bun run check   # TypeScript typecheck (tsc --noEmit)
-bun run build   # production bundle into apps/site/dist
+npm ci
+npm run check
+npm test
+npm run build
+npm audit
 ```
 
-Deployment (`bun run deploy`) runs `vite build && wrangler deploy` against the Cloudflare route configured in [apps/site/wrangler.jsonc](../apps/site/wrangler.jsonc).
+Use `npm run dev` in that directory for a local preview. The static Vercel configuration serves `dist/`. The sponsorship Worker is optional and inactive on the static site. There is no hosted editor or public relay for this build. The intentionally reserved `web.compound-design.invalid` hostname is a placeholder.

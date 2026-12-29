@@ -1,0 +1,10 @@
+[package]
+name = "compound-design-mcp-launcher"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+description = "The `compound-design-mcp` shipped beside Compound Design on macOS and Linux: runs `compound-design mcp` from the app binary next to it."
+
+[[bin]]
+name = "compound-design-mcp-launcher"
+path = "src/main.rs"

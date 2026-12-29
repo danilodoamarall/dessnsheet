@@ -1,0 +1,10 @@
+[package]
+name = "compound-design-layout"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+compound-design-model = { workspace = true }
+compound-design-css = { workspace = true }
+taffy = { workspace = true }

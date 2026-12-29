@@ -6,19 +6,28 @@
     <title>Compound Design | Open-source UI design with your coding agent</title>
     <meta
       name="description"
-      content="Work with Claude Code, Codex, or Cursor on the same canvas. Edit any layer, review drafts, and export React or HTML. Download the desktop app for Windows and Linux. Check releases for macOS availability."
+      content="Work with Claude Code, Codex, or Grok Build on the same canvas. Edit any layer, review changes, and export React or HTML. Free and open source."
     />
     <meta name="color-scheme" content="light dark" />
     <meta property="og:site_name" content="Compound Design" />
     <meta property="og:title" content="Compound Design | Open-source UI design with your coding agent" />
-    <meta property="og:description" content="Work with Claude Code, Codex, or Cursor on the same canvas. Edit any layer, review drafts, and export React or HTML. Download the desktop app for Windows and Linux. Check releases for macOS availability." />
+    <meta property="og:description" content="Work with Claude Code, Codex, or Grok Build on the same canvas. Edit any layer, review changes, and export React or HTML. Free and open source." />
+    <meta property="og:image" content="https://compound-design-desktop.vercel.app/compound-design.png" />
+    <meta property="og:image:alt" content="Compound Design logo" />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="1024" />
+    <meta property="og:url" content="https://compound-design-desktop.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Compound Design | Open-source UI design with your coding agent" />
-    <meta name="twitter:description" content="Work with Claude Code, Codex, or Cursor on the same canvas. Edit any layer, review drafts, and export React or HTML. Download the desktop app for Windows and Linux. Check releases for macOS availability." />
-    <link rel="icon" type="image/vnd.microsoft.icon" sizes="16x16 32x32 48x48" href="/favicon.ico?v=compound-design" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/compound-design.png" />
+    <meta name="twitter:description" content="Work with Claude Code, Codex, or Grok Build on the same canvas. Edit any layer, review changes, and export React or HTML. Free and open source." />
+    <meta name="twitter:image" content="https://compound-design-desktop.vercel.app/compound-design.png" />
+    <meta name="twitter:image:alt" content="Compound Design logo" />
+    <link rel="icon" type="image/vnd.microsoft.icon" sizes="16x16 32x32 48x48" href="/favicon.ico?v=compound" />
+    <link rel="apple-touch-icon" href="/compound-design.png" />
+    <link rel="canonical" href="https://compound-design-desktop.vercel.app/" />
     <link rel="preload" as="image" href="/art/summer.webp" />
+    <link rel="preload" as="image" href="/art/stickers/heart.webp" />
     <link rel="preconnect" href="https://api.fontshare.com" />
     <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
     <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@1&amp;display=swap" />
@@ -26,7 +35,7 @@
       // A saved pick wins; otherwise follow the system. Set before first paint so there is no flash.
       var dark = matchMedia('(prefers-color-scheme: dark)').matches
       try {
-        var stored = localStorage.getItem('sheet-site:theme')
+        var stored = localStorage.getItem('compound-design-site:theme')
         if (stored === 'light') dark = false
         else if (stored === 'dark') dark = true
       } catch (error) {}

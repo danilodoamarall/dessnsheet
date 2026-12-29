@@ -476,7 +476,7 @@
   .feature-heading { display: block; }
   .feature-heading .description { max-width: 100%; margin-top: 16px; }
   .description { max-width: none; }
-  .import-copy h2 { font-size: min(11vw, 2.5rem); }
+  .import-copy h2 { font-size: min(11vw, 2.5rem); padding-inline-end: 1em; }
   .source-options { --tile-size: clamp(46px, 13.5vw, 56px); gap: 0; max-width: 350px; justify-content: space-between; margin: 24px 0 16px; }
   .import-copy .description { min-height: 4.65em; }
   .edit-print { margin-top: 12px; min-height: 44px; }

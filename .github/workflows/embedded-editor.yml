@@ -1,0 +1,83 @@
+name: Build embedded web editor
+
+on:
+  workflow_call:
+    inputs:
+      checkout-ref:
+        type: string
+        default: ""
+      save-cache:
+        type: boolean
+        default: false
+    outputs:
+      artifact-id:
+        value: ${{ jobs.web.outputs.artifact-id }}
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Build web editor
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ inputs.checkout-ref }}
+          persist-credentials: false
+
+      # Reuse caches on main.
+      - uses: ./.github/actions/setup-native
+        with:
+          target: wasm32-unknown-unknown
+          cache-key: native-ci-wasm-v1
+          save-cache: ${{ inputs.save-cache }}
+
+      # The command must be the exact version of the library it reads, or it refuses the program.
+      - name: Read the wasm-bindgen version
+        id: bindgen
+        run: |
+          version=$(perl -0ne 'print $1 if /^name = "wasm-bindgen"\nversion = "([^"]+)"/m' apps/native/Cargo.lock)
+          if [[ -z "$version" ]]; then
+            echo "::error file=apps/native/Cargo.lock::No wasm-bindgen package"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+          fallback: none
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.2"
+      # The UI kits already pin esbuild, with its checksum.
+      - name: Install esbuild
+        working-directory: apps/native/crates/compound-design-kits/js
+        run: |
+          bun install --frozen-lockfile
+          echo "$PWD/node_modules/esbuild/bin" >> "$GITHUB_PATH"
+
+      - name: Check the web editor
+        run: apps/native/scripts/build-web.sh --check
+
+      - name: Build
+        run: apps/native/scripts/build-web.sh
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        id: upload
+        with:
+          name: web-editor
+          path: |
+            apps/native/crates/compound-design-server/web/app.js.gz
+            apps/native/crates/compound-design-server/web/app.wasm.br
+            apps/native/crates/compound-design-server/web/index.html
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

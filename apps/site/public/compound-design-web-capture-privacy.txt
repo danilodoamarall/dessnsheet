@@ -1,0 +1,32 @@
+Compound Design Web Capture Privacy Policy
+
+Compound Design Web Capture is a Chrome extension based on Sheet Web Capture by Deepanshu Mishra. It lets you turn a webpage into an editable design in the Compound Design desktop app on the same computer. You do not need an account. The extension does not send your captures to us, an analytics provider, or a cloud service.
+
+When you open the popup
+
+The extension reads the current tab’s address to display the hostname, check that the page is supported, and make sure it is still the same tab and page during capture. It checks whether the local Compound Design app is available. It does not read your Chrome history or track the pages you visit in the background.
+
+When you click Capture
+
+The extension reads text, element labels, layout, dimensions and visual styles from the page. It uses the page title, or the hostname if there is no title, to name the design. It measures the viewport and scroll position to capture the right area. Full page mode scrolls through the page, which can cause the website to load more content, and then restores the original position. The extension does not log your browsing behavior, keystrokes or clicks.
+
+To reproduce photos and other graphics, the extension may take screenshots of the tab. Captured text and pixels can include personal or sensitive information displayed on the page. Check the content before capturing, including areas outside your current view when you choose Full page.
+
+Where the information goes
+
+The extension sends the captured layers, page title or hostname, page dimensions, scroll coordinates and any needed image data directly to the Compound Design app on the same computer. It connects over the local loopback address 127.0.0.1 on port 4200 or, for development builds, 4201. Compound Design stores the new design and the image crops used in it in its local library.
+
+We do not sell this information, use it for advertising or credit decisions, or share it with third parties. If you separately choose to export or share a design, or give another tool access to Compound Design, those recipients may receive and keep copies.
+
+Storage and deletion
+
+The extension remembers your Full page or Viewport preference in local extension storage. Removing the extension clears this preference but does not remove your designs. Designs remain in Compound Design until you delete them. To remove a design, choose Delete forever in Compound Design and confirm. Archiving alone does not delete a design.
+
+Limited Use
+
+Compound Design Web Capture’s use and transfer of information received from Google APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+https://developer.chrome.com/docs/webstore/program-policies/limited-use
+
+Contact
+
+For questions about this policy or Compound Design Web Capture, use https://github.com/danilodoamarall/dessnsheet/issues. Never include a private capture in a public issue.

@@ -3,7 +3,7 @@ name: Design review
 on:
   pull_request:
     paths:
-      - "design/design_*/**"
+      - "designs/**"
 
 permissions:
   contents: read
@@ -13,24 +13,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  web:
+    uses: ./.github/workflows/embedded-editor.yml
+    with:
+      checkout-ref: ${{ github.event.pull_request.base.sha }}
+
   compare:
+    needs: web
     name: Compare frames
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       # The project base can predate the renderer. Never execute the incoming head.
+      # Both the native renderer and the embedded web editor come from the trusted base.
       - uses: actions/checkout@v6
         with:
-          repository: DeepanshuMishraa/sheet
-          ref: 2f91fb153e6d1c6d4d824347490bf952efabbfc0
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup-native
-      - name: Build Sheet
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          # An empty input would download every artifact in the run.
+          artifact-ids: ${{ needs.web.outputs.artifact-id || 'missing' }}
+          path: ${{ runner.temp }}/web-editor
+
+      # Only replace these three files. A missing file must fail the build, not use a stale copy.
+      - name: Embed the freshly built editor
+        shell: bash
+        working-directory: .
+        run: |
+          destination=apps/native/crates/compound-design-server/web
+          mkdir -p "$destination"
+          cp "$RUNNER_TEMP/web-editor"/{app.js.gz,app.wasm.br,index.html} "$destination/"
+
+      - name: Build Compound Design
         working-directory: apps/native
         run: |
           sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers
-          cargo build --locked -p sheet-server --bin sheet-mcp
-          timeout 10s target/debug/sheet-mcp git --help | grep -F 'sheet git diff '
+          cargo build --locked -p compound-design-server --bin compound-design-mcp
+          timeout 10s target/debug/compound-design-mcp git --help | grep -F 'compound-design git diff '
 
       - uses: actions/checkout@v6
         with:
@@ -44,7 +65,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         shell: bash
         run: |
-          "$GITHUB_WORKSPACE/apps/native/target/debug/sheet-mcp" git diff \
+          "$GITHUB_WORKSPACE/apps/native/target/debug/compound-design-mcp" git diff \
             "$BASE_SHA" "$HEAD_SHA" "$RUNNER_TEMP/design-review.html" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         id: report
